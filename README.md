@@ -167,9 +167,14 @@ whose identifier (activation date, name, sensor time) an old-session reading alr
 because a phone that does not see the sensor never asks a silent watch. The log line is
 "Skipping adding glucose sample due to existing cached sync identifier" at a reading's first delivery.
 
-After `-fresh`, pair the sensor again on the phone (the CGM status, Pair New Sensor, code 4321, as in
-Setup) and wait for the watch to follow it. A real new G7 has a new name, so this is the rig's problem
-only.
+After `-fresh`, delete the CGM on the phone and add it again (the CGM status, Delete CGM, then Dexcom
+G7 / ONE+, Pair Sensor, code 4321, as in Setup), and switch Read on Apple Watch on again. Pair New
+Sensor is not enough: the G7 kit sees the same name, logs "the sensor already being followed … keeping
+its session", and keeps the old date. A fresh CGM logs "New sensor DXCMzi discovered, activated at" with
+the simulator's date. Since build 1365 (production, 2026-12-03) the watch also withholds Start while
+its sensor session has ended, showing "Sensor expired" where Start should be, so every test stops at
+the reset with "could not get the watch back to Start". A real new G7 has a new name, so this is the
+rig's problem only.
 
 ## Two rigs at once
 
