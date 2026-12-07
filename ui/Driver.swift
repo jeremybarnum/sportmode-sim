@@ -21,6 +21,7 @@
 //   sys [s] <label>      tap a button the system draws over the app: an alert (phone), a notification (watch)
 //   systype <text>       type into a system sheet, such as the passcode (phone); \n for return
 //   tree                 the app's element tree, to <side>.tree
+//   systree              the system's element tree (a notification, an alert), to <side>.systree
 //   shot                 a screenshot of the app, to <side>.png
 //   quit                 end the test
 //
@@ -180,6 +181,14 @@ final class Driver: XCTestCase {
         case "tree":
             write("tree", app.debugDescription)
             return (true, "tree written")
+        case "systree":
+            // What the system draws over the app (a notification, an alert), to <side>.systree.
+            #if os(iOS)
+            write("systree", XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription)
+            #else
+            write("systree", XCUIApplication(bundleIdentifier: "com.apple.Carousel").debugDescription)
+            #endif
+            return (true, "system tree written")
         case "shot":
             // The screen as the app draws it, where the Simulator's own capture comes out black.
             try? app.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("\(side).png"))
