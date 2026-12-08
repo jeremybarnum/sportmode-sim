@@ -54,8 +54,14 @@ if [ "${NOTAP:-0}" = 1 ]; then verdict; exit $failed; fi
 
 say "Tap Deactivate Pod on the main screen"
 tap=$(now)
-ui watch tap "Deactivate Pod"
-sleep 1
+# A tap right after the page redraws can be swallowed (12-08 run): tap again while the button is still
+# there (the view swaps it for "Deactivating…" once the deactivation starts).
+for i in 1 2 3; do
+	ui watch tap "Deactivate Pod"
+	sleep 1
+	shows watch "Deactivate Pod" || break
+	say "the Deactivate Pod tap was not taken; tapping again"
+done
 shot 05-deactivating
 wait_for watch "$tap" 'loan closed' 180
 sleep 2
