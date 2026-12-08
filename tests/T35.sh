@@ -28,6 +28,12 @@ wait_for watch "$tap" 'loan closed' 180
 wait_for phone "$tap" "the watch's report has no pod" 60
 sleep 5
 
+say "Before any tap: the watch greys Start and says why"
+watch_main; sleep 3
+shot 00-before-tap
+"$UI" watch tree >/dev/null 2>&1; cp "$SPORTMODE_UI/watch.tree" "$SHOTS/before-tap.tree" 2>/dev/null
+if grep -q "No pod on the iPhone" "$SPORTMODE_UI/watch.tree"; then pass "the note shows before a tap" "No pod on the iPhone"; else fail "the note shows before a tap" "no note on the main screen"; fi
+
 say "Start again, with no pod on the phone"
 again=$(now)
 tap_start >/dev/null
