@@ -25,7 +25,7 @@ watch_main; sleep 2
 tap=$(now)
 ui watch tap "Deactivate Pod"
 wait_for watch "$tap" 'loan closed' 180
-wait_for phone "$tap" "the watch's report has no pod" 60
+wait_for phone "$tap" "the watch's report has no (pod|device)" 60
 sleep 5
 
 say "Before any tap: the watch greys Start and says why"

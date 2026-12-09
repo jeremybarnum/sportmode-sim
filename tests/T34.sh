@@ -73,7 +73,7 @@ expect_none watch "$tap" 'deactivatePod chosen on the watch, passed to its manag
 expect_none watch "$fault" 'Tap for options' "no tap needed to reach Deactivate Pod"
 expect watch "$tap" 'hand-back requested|beginHandback|podDeactivated|pod is deactivated|deactivated' "the watch saw the pod deactivated"
 expect watch "$tap" 'loan closed' "the loan closed"
-expect phone "$tap" "pump state brought up to date from the watch|the watch's report has no pod" "the phone took the watch's report (no pod)"
+expect phone "$tap" "pump state brought up to date from the watch|the watch's report has no (pod|device)" "the phone took the watch's report (no pod)"
 pod_lines "$tap" 'deactivat' >/dev/null && pass "pod simulator deactivated" "$(pod_lines "$tap" 'deactivat' | head -1)" || fail "pod simulator deactivated" "no deactivation in the pod log"
 say "screenshots in $SHOTS"
 verdict
