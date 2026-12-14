@@ -71,7 +71,13 @@ say "a new loan; (b3) End, then a watch bolus asked for while the hand-back wait
 # Each live message arrives 3 s late, so the phone's acknowledgement reaches the watch about 7 s
 # after the End: the bolus is asked for in between, and the watch must refuse it.
 d0=$(now)
-start_loan "$d0"
+dl=$(start_loan "$d0"); echo "$dl"
+did=$(echo "$dl" | sed -n 's/.*loan \([0-9]*\) active.*/\1/p')
+# The phone acknowledges the takeover's records within a second of the loan starting. One still on
+# its way when End is tapped counts as the phone's answer and ends the wait early (12-14: the End came
+# 2.6 s after the takeover, the slowed acknowledgement after it): let it arrive before slowing the link.
+wait_for phone "$d0" "e$did records saved in [0-9]+ ms; acknowledged up to" 30 >/dev/null
+sleep 3
 sim link slow 3
 watch_main
 td=$(now)
