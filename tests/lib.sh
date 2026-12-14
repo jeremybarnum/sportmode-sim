@@ -307,9 +307,18 @@ start_loan() {
 
 # An offline start: Start, then Start Anyway when the watch offers it.
 offline_start() {
+	local i t
 	tap_start >/dev/null
 	ui watch wait 20 "Start Anyway"
-	ui watch tap "Start Anyway"
+	# A tap the instant the offer appears can be lost while the screen changes (seen on both rigs):
+	# let it settle, and tap again if the watch did not take it.
+	sleep 1
+	for i in 1 2 3; do
+		t=$(now)
+		ui watch tap "Start Anyway"
+		logged_within watch "$t" 'offline start confirmed' 5 && break
+		say "the Start Anyway tap was not taken; tapping again" >&2
+	done
 	wait_for watch "$1" 'offline loan [0-9]+ active' 240
 }
 
