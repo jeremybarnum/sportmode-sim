@@ -127,9 +127,11 @@ both apps up, no loan), does the taps and the situations, waits on the apps' log
 test's pass lines, and ends in PASS or FAIL. `tests/run.sh` runs all of them in a row (or the ones
 named) and keeps each one's output under `build/results/`.
 
-Scripted: T1, T3–T11, T13, T16–T19, T22–T28 (T24 needs a pod simulator that resyncs; see
-TESTS.md). T9's six hours are simulated by aging the watch's saved last pod
-reading while it is off. Not scripted: T2 (no way to cause it), T12 (opportunistic), T14 (a tap
+Scripted: T1, T3–T11, T13, T16–T19, T22–T35. T9's six hours are simulated by aging the watch's saved
+last pod reading while it is off. T34 and T35 each end with the pod deactivated, and the pod simulator
+then exits: before the next test that needs a pod, `./sim.sh stop`, `TIME_SCALE=5 ./sim.sh start
+-fresh-pod`, launch both apps and pair a new pod on the phone. In a full run T35 follows T34 without a
+pod and fails at its Start; run it again on its own after a new pod. Not scripted: T2 (no way to cause it), T12 (opportunistic), T14 (a tap
 within a second of the watch waking), T15 (a clarifying test for the hardware emulator).
 
 `tests/run.sh quick` runs T1, T5 and T13, a check between review rounds that catches most breakage:
@@ -151,7 +153,7 @@ normal Start, so run a test with a normal Start (T1 or T3) before T6, T7, T10, T
 copy's refresh, and the cycle part of the watch's report overdue (one cycle plus a minute's margin:
 6 min at scale 1, 2 min at scale 5). Timestamps are real; only waits shrink. Not scaled, because
 they are real latencies: the 10 s and 30 s answer waits, the 60 s takeover lease, resend throttles,
-and the margin. A full run took 30 min at scale 5 against 49 at real time; the rest is taps,
+and the margin. An earlier, shorter set took 30 min at scale 5 against 49 at real time; the rest is taps,
 answer waits and bolus delivery, which are real. The scale needs a Loop built from a branch that has it
 (`tree.sh` adds it); without it the apps run at real time and only the sensor is faster. Use one
 scale for a sensor's whole life: restarting the sensor simulator at another interval re-indexes
@@ -207,4 +209,4 @@ launch-order bug that a device rarely meets.
   differences (a shut-down watch reads reachable; a live message to a watch app not yet running is lost).
 - The pod simulator does not filter scans by service.
 
-A full pass of the scripted tests takes about 30 minutes at scale 5, 50 at real time.
+A full pass of the 29 scripted tests took 83 minutes at scale 5 (2026-12-14).

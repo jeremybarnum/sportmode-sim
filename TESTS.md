@@ -19,7 +19,7 @@ sensor), **watch off** = `sim.sh watch off` (the watch shut down; `watch on` boo
 | T6 | Offline start, phone back: the phone adopts the loan, check clean | validation | offline Start, the watch reading the sensor with the phone away | Runs |
 | T7 | Offline start, watch bolus, phone back first: the phone books the insulin, the watch's records replace it | safety | offline Start, insulin booking | Runs |
 | T8 | Watch app restarts during a loan: a resume check before the first cycle | validation | resume | Runs |
-| T9 | Watch off longer than 6 hours: no resume, records go home | — | resume | Not run: the Simulators use the Mac's clock |
+| T9 | Watch off longer than 6 hours: no resume, records go home | — | resume | Runs: the 6 hours are simulated by aging the watch's saved last pod reading while it is off |
 | T10 | When the offline start is offered (at once, during the wait, after 10 s) | validation | offline Start | Runs |
 | T11 | A carb deleted on the watch reaches the phone | validation | records (carbs) | Runs (Loop's own entries; the Simulator has no Health entries to check) |
 | T12 | The status screen header survives a rotation around a loan | — | phone screens | Opportunistic |
@@ -32,16 +32,18 @@ sensor), **watch off** = `sim.sh watch off` (the watch shut down; `watch on` boo
 | T19 | The watch back after the phone took the pod back (rows 28, 18, 19): the phone stayed off the pod on silence, the tap took it back, and the revived watch's claim to a loan started before the tap is refused; the watch stands aside before any dose | safety | resume, offline Start | Runs |
 | T22 | Start, End and Take Back during a bolus: refused until it ends | safety | Start, End, Take Back (nobody takes the pod mid-bolus) | Runs |
 | T23 | A watch bolus that reaches the phone after it handed the pod over: refused and not booked | safety | insulin booking | Runs |
-| T24 | A lost answer, then a start without the phone: back, the phone stands aside and reads the pod at once; its pod driver drops the unconfirmed command at the resync and lets go within a minute; the bolus is booked once | safety | insulin booking, standing aside | Runs with a pod simulator that resyncs (LoopKit/pod#25, POD_SIM); not in a tier until the pinned one does |
+| T24 | A lost answer, then a start without the phone: back, the phone stands aside and reads the pod at once; its pod driver drops the unconfirmed command at the resync and lets go within a minute; the bolus is booked once | safety | insulin booking, standing aside | Runs (the pinned pod simulator resyncs since LoopKit/pod#25); not in a tier yet |
 | T25 | A preset started on the watch during a loan, with the phone not told: the watch shows the one its loop doses with, through a relaunch; ended on the watch; the phone has both by the End | validation | presets during a loan, resume | Runs |
 | T26 | The watch with no loan, as the stock watch app: the phone's glucose and insulin on board, the phone's carbs in its carb list, a watch bolus and preset through the phone, its own sensor's reading with the phone away. Also for a build without Sport Mode (`SPORT_MODE=off`) | validation | the watch without a loan | Runs |
 | T27 | No program crosses a Start: the watch cancels any temp at the takeover and doses nothing until the next sensor reading; after an offline Start the cancel stops the phone's low temp | safety | Start (takeover) | Runs |
 | T28 | A Start the watch never confirms: the phone asks nothing and takes the pod back at its first cycle after the grant's 60 s lease; the watch never takes the pod | safety | Start (grant), Take Back | Runs |
 | T29 | A sensor connect request the system loses without telling the watch: the watch reads nothing itself (the sensor is the heartbeat, as on the phone); relaunching the watch app repairs it | validation | the watch's own sensor reading | Runs |
-| T30 | The phone back within minutes of a watch-only Start, the watch alive: the phone's pod driver finds another controller at its first contact and sends the pod nothing; the phone asks the watch and stands aside (control rows 28, 17) | safety | standing aside, the driver's stop | Needs the driver's stop at an unexpected resync (local branch `foreign-session` of OmnipodKit, LoopKit, Loop) and a pod simulator that resyncs |
+| T30 | The phone back within minutes of a watch-only Start, the watch alive: the phone's pod driver finds another controller at its first contact and sends the pod nothing; the phone asks the watch and stands aside (control rows 28, 17) | safety | standing aside, the driver's stop | Runs |
 | T31 | The watch's own session count, saved late (the app quit after a cycle, its saved count rolled back): the pod driver takes the resync as the watch's own and the watch keeps looping; read as another controller's, it would stop | safety | the driver's stop, own counter | Runs |
 | T32 | The phone back after a watch-only Start, the watch dead (control rows 28, 18): the driver stops, the watch is silent, and the phone stays off the pod, shows the loan as probable and tells at once ("Watch Probably Looping"); the tap on the banner takes the pod back | safety | silence never moves the pod | Runs |
 | T33 | The watch finds the phone ran the pod (Take Back with the link down) and the phone is silent (control row 29): the watch stays stopped, tells once, asks again; the stop arrives with the link and the watch stands aside | safety | silence never moves the pod | Runs |
+| T34 | A pod fault during a loan, ended from the watch's main screen: the watch raises the pod's alert and shows the pod driver's own Deactivate Pod without a tap (LoopKit's PumpManagerWatchUI); the tap deactivates the pod and the loan ends with no pod | — | a pod fault during a loan, Deactivate Pod on the watch | Runs; uses up the rig's pod |
+| T35 | After the watch deactivates a faulted pod, a second Start is refused (no pod on the phone), and the phone holds its pod driver again: not "Pod on Watch", commands not refused | — | a pod fault during a loan, Start (grant) | Runs; uses up the rig's pod, so it needs a new pod after T34 |
 
 A known limit: the checks compare log times of day without dates, so a test that runs across midnight can count a
 line from after midnight as inside an earlier window (seen 10-27 00:00 in T22's "(a) nothing released" check, whose
@@ -53,9 +55,9 @@ A run picks its tests by what a change touches: the fast tier always, plus the t
 mechanisms the change touches (`tests/run.sh fast T6 T8`). The tiers are run sets of `tests/run.sh`.
 
 - **fast** (`run.sh fast`, also `quick`): T1, T5, T13. An ordinary loan, a take-back, an offline start; catches most breakage.
-- **safety** (`run.sh safety`): T4, T7, T16, T17, T19, T22, T23, T27, T28. A failure could dose wrongly: insulin not counted or
+- **safety** (`run.sh safety`): T4, T7, T16, T17, T19, T22, T23, T27, T28, T30, T31, T32, T33. A failure could dose wrongly: insulin not counted or
   counted twice, or two devices dosing.
-- **validation** (`run.sh validation`): T3, T6, T8, T10, T11, T18, T25, T26. Everything else that runs.
+- **validation** (`run.sh validation`): T3, T6, T8, T10, T11, T18, T25, T26, T29. Everything else that runs.
 - **long**: tests that sit through real waits (T16 waits out the watch's overdue report). Timed from a full run.
 
 | Mechanism | Tests |
@@ -70,7 +72,10 @@ mechanisms the change touches (`tests/run.sh fast T6 T8`). The tiers are run set
 | Records (carbs) | T11 |
 | Presets during a loan (the watch shows the loop's; records to the phone) | T25 |
 | The watch without a loan (stock watch behaviour; a build without Sport Mode) | T26 |
-| The watch reading the sensor | any test with a loan running; T6 with the phone away |
+| The watch reading the sensor | any test with a loan running; T6 with the phone away; T29 a connect the system loses |
+| Silence never moves the pod (the phone or the watch silent) | T16, T32, T33 |
+| The pod driver's stop at another controller's session, and its own count | T30, T31 |
+| A pod fault during a loan; Deactivate Pod on the watch | T34, T35 |
 
 ## Steps
 
