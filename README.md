@@ -17,7 +17,7 @@ changes to each, on these forks:
 | Piece | What it adds | Where |
 |---|---|---|
 | ImpossiBLE | The shim built for the watchOS Simulator too; a reconnect made inside didDisconnect keeps its app | `jeremybarnum/ImpossiBLE` `keep-owner-on-reconnect`; g7sim carries it as patch 0007 |
-| impossible-mux (in g7sim) | Several apps at once: one holds a peripheral, the others' connects wait for it, as over the air; an out-of-range switch per app and per simulator | `jeremybarnum/g7sim` `multi-app` |
+| impossible-mux (in g7sim) | Several apps at once: one holds a peripheral, the others' connects wait for it, as over the air; an out-of-range switch per app and per simulator | `jeremybarnum/g7sim` `main` |
 | G7 simulator | The phone and the watch are each a display of their own behind the mux | same branch |
 | Pod simulator | Insulin delivered over time, as a pod does: basal by the schedule, temps, a bolus pulse by pulse | `jeremybarnum/pod` `delivery-over-time` |
 | SimLink (here) | Parts the phone and the watch on command, and carries WatchConnectivity's queued transfers, which the paired Simulators deliver only when an app launches | `SimLink.m` |

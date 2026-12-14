@@ -1,33 +1,34 @@
-From 7048a438377c0964dc7b7e8ae734651a0bfee326 Mon Sep 17 00:00:00 2001
+From ef64e17ad81580c4ee8590f82de1398edb826270 Mon Sep 17 00:00:00 2001
 From: Simulator testing <sim-testing@localhost>
-Date: Sun, 22 Nov 2026 09:03:20 -0500
+Date: Mon, 14 Dec 2026 14:46:14 -0500
 Subject: [PATCH] Bench layer for the harness: log files, the watch log to the
  phone, the debug page
 
+(cherry picked from commit 4e04167a17a07d9ac6a95c785c3279cdcf43dc40)
 ---
  Loop.xcodeproj/project.pbxproj                |  12 +
  Loop/Managers/PhoneLog.swift                  |  47 +++-
  .../PodLoan/WatchDataManager+PodLoan.swift    |  24 +-
  .../StockLoop/DeviceLogThrottle.swift         |  47 ++++
- .../StockLoop/LoanDebugView.swift             | 247 ++++++++++++++++++
+ .../StockLoop/LoanDebugView.swift             | 229 ++++++++++++++++++
  .../StockLoop/RuntimeStateLog.swift           |  75 ++++++
  WatchApp Extension/StockLoop/SportLog.swift   |  89 ++++++-
  .../StockLoop/StockLoopSession.swift          |  35 +++
  .../StockLoop/WatchLoopManager+Glucose.swift  |  12 +
  .../StockLoop/WatchLoopManager.swift          |   3 +
  WatchApp/ContentView.swift                    |   6 +
- 11 files changed, 592 insertions(+), 5 deletions(-)
+ 11 files changed, 574 insertions(+), 5 deletions(-)
  create mode 100644 WatchApp Extension/StockLoop/DeviceLogThrottle.swift
  create mode 100644 WatchApp Extension/StockLoop/LoanDebugView.swift
  create mode 100644 WatchApp Extension/StockLoop/RuntimeStateLog.swift
 
 diff --git a/Loop.xcodeproj/project.pbxproj b/Loop.xcodeproj/project.pbxproj
-index 6f76a621..d9e448f7 100644
+index b5215b372..c5e1e5be2 100644
 --- a/Loop.xcodeproj/project.pbxproj
 +++ b/Loop.xcodeproj/project.pbxproj
-@@ -8,6 +8,9 @@
+@@ -17,6 +17,9 @@
+ 		2DE189E32B35417DAD175D52 /* WatchCarbEntryDateBounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29C58DDD74194B83A3B7915B /* WatchCarbEntryDateBounds.swift */; };
  
- /* Begin PBXBuildFile section */
  		101AA7370B0E499FBD88BB9F /* G7SensorKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8760AF31E3C43F6AFBA1BE7 /* G7SensorKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 +		9D70FCCAA141489A9E49ADA6 /* RuntimeStateLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F520419E66CD453A809324D1 /* RuntimeStateLog.swift */; };
 +		29E7925FADC442E78B1BFA79 /* LoanDebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B75623E2144089A0471809 /* LoanDebugView.swift */; };
@@ -35,17 +36,17 @@ index 6f76a621..d9e448f7 100644
  		52CB9A826E3B3DFC4E483084 /* AlgorithmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36421A4B9676EF68CDDC4ECD /* AlgorithmBridge.swift */; };
  		01F99A06F17502CC60E9535C /* AlgorithmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36421A4B9676EF68CDDC4ECD /* AlgorithmBridge.swift */; };
  		9950DD7109C8F6C854AAAB48 /* LoopKitTypeAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35FAEFD820F50BFF211AC6D9 /* LoopKitTypeAliases.swift */; };
-@@ -1066,6 +1069,9 @@
- /* End PBXCopyFilesBuildPhase section */
- 
- /* Begin PBXFileReference section */
+@@ -1086,6 +1089,9 @@
+ 		C2C4579DBE2140BE95D5A5A9 /* WatchCarbEntryRequestHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarbEntryRequestHandlerTests.swift; sourceTree = "<group>"; };
+ 		A80882AF54A14423AF5D74FB /* CarbEntryTimeError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbEntryTimeError.swift; sourceTree = "<group>"; };
+ 		29C58DDD74194B83A3B7915B /* WatchCarbEntryDateBounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarbEntryDateBounds.swift; sourceTree = "<group>"; };
 +		F520419E66CD453A809324D1 /* RuntimeStateLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RuntimeStateLog.swift; path = "WatchApp Extension/StockLoop/RuntimeStateLog.swift"; sourceTree = SOURCE_ROOT; };
 +		E7B75623E2144089A0471809 /* LoanDebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LoanDebugView.swift; path = "WatchApp Extension/StockLoop/LoanDebugView.swift"; sourceTree = SOURCE_ROOT; };
 +		A40BA18B2486452C8083B70A /* DeviceLogThrottle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceLogThrottle.swift; path = "WatchApp Extension/StockLoop/DeviceLogThrottle.swift"; sourceTree = SOURCE_ROOT; };
  		F8760AF31E3C43F6AFBA1BE7 /* G7SensorKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = G7SensorKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
  		00A28F30399B460CABF4EDD2 /* SettingsProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsProvider.swift; sourceTree = "<group>"; };
  		891F7590AA92FC7B832160F3 /* LoanRemoteUploadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoanRemoteUploadsTests.swift; sourceTree = "<group>"; };
-@@ -2932,6 +2938,9 @@
+@@ -2961,6 +2967,9 @@
  				28ADB7DA9E28C018C4707191 /* PodLoanWatchController+Handback.swift */,
  				A113A845D5DDEEDA9A76D9AD /* PodLoanWatchController+Debug.swift */,
  				4D15E99F644E4E50A306CA01 /* StockLoopSession.swift */,
@@ -55,7 +56,7 @@ index 6f76a621..d9e448f7 100644
  				533D4A039573750D44A23B29 /* LoanPushSender.swift */,
  				B998F036B1AFE137CE755FB6 /* LoanRemoteUploads.swift */,
  				F23412C23E024F9A9399C435 /* StockLoopStack.swift */,
-@@ -4616,6 +4625,9 @@
+@@ -4655,6 +4664,9 @@
  				4826A7044A3346FBA450497A /* PodLoanWatchController+Handback.swift in Sources */,
  				2497B7839C12276E55320CFF /* PodLoanWatchController+Debug.swift in Sources */,
  				BC5C47547CCB49F9BA618108 /* StockLoopSession.swift in Sources */,
@@ -66,7 +67,7 @@ index 6f76a621..d9e448f7 100644
  				C0D6128D55F7237079C42112 /* WatchPumpManagers.swift in Sources */,
  				C1275DD62E808E2F0013B99D /* LoopWatchApp.swift in Sources */,
 diff --git a/Loop/Managers/PhoneLog.swift b/Loop/Managers/PhoneLog.swift
-index d5d20726..74e7465d 100644
+index d5d207264..74e7465df 100644
 --- a/Loop/Managers/PhoneLog.swift
 +++ b/Loop/Managers/PhoneLog.swift
 @@ -2,7 +2,7 @@
@@ -134,10 +135,10 @@ index d5d20726..74e7465d 100644
      }
  }
 diff --git a/Loop/Managers/PodLoan/WatchDataManager+PodLoan.swift b/Loop/Managers/PodLoan/WatchDataManager+PodLoan.swift
-index d7ae5f68..75ee7921 100644
+index f2694ab99..43260beee 100644
 --- a/Loop/Managers/PodLoan/WatchDataManager+PodLoan.swift
 +++ b/Loop/Managers/PodLoan/WatchDataManager+PodLoan.swift
-@@ -152,7 +152,9 @@ extension WatchDataManager {
+@@ -159,7 +159,9 @@ extension WatchDataManager {
      nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
          if file.metadata?["kind"] as? String == WatchLogKeeper.fileKind { WatchLogKeeper.keep(file); return }
          if file.metadata?["kind"] as? String == WatchLogKeeper.linesFileKind { WatchLogKeeper.keepLines(file); return }
@@ -148,7 +149,7 @@ index d7ae5f68..75ee7921 100644
          do {
              let transfer = try LoanHistory.decode(Data(contentsOf: file.fileURL))
              Task { @MainActor in self.podLoanController.handleWatchLoanHistory(transfer) }
-@@ -161,6 +163,26 @@ extension WatchDataManager {
+@@ -168,6 +170,26 @@ extension WatchDataManager {
          }
      }
  
@@ -177,7 +178,7 @@ index d7ae5f68..75ee7921 100644
      /// Logs the moment isWatchAppInstalled or pairing changes; when false, WatchConnectivity
 diff --git a/WatchApp Extension/StockLoop/DeviceLogThrottle.swift b/WatchApp Extension/StockLoop/DeviceLogThrottle.swift
 new file mode 100644
-index 00000000..b7740058
+index 000000000..b77400581
 --- /dev/null
 +++ b/WatchApp Extension/StockLoop/DeviceLogThrottle.swift	
 @@ -0,0 +1,47 @@
@@ -230,10 +231,10 @@ index 00000000..b7740058
 +}
 diff --git a/WatchApp Extension/StockLoop/LoanDebugView.swift b/WatchApp Extension/StockLoop/LoanDebugView.swift
 new file mode 100644
-index 00000000..31004dc0
+index 000000000..d728147cb
 --- /dev/null
 +++ b/WatchApp Extension/StockLoop/LoanDebugView.swift	
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,229 @@
 +//
 +//  LoanDebugView.swift
 +//  WatchApp
@@ -258,12 +259,10 @@ index 00000000..31004dc0
 +    let bgLine: String
 +    let lifecycle: String
 +    let expiresIn: String
-+    let needsCodeFor: String?
 +    let isSearching: Bool
 +
 +    init(_ manager: G7CGMManager) {
 +        sensorName = manager.sensorName
-+        needsCodeFor = manager.needsCodeForSensor
 +        isSearching = manager.isSearchingForSensor
 +        lastReadingAge = manager.latestReadingTimestamp.map { Date().timeIntervalSince($0) }
 +        if let g = manager.latestReading?.glucose, let t = manager.latestReadingTimestamp {
@@ -336,19 +335,6 @@ index 00000000..31004dc0
 +
 +                Text("POD LOAN").font(.footnote).foregroundColor(.secondary)
 +
-+                Button("Read Pod Status") {
-+                    lastAction = "reading…"
-+                    session?.loanController.debugReadStatus { ok in
-+                        DispatchQueue.main.async {
-+                            switch ok {
-+                            case .some(true): lastAction = "pod status OK"
-+                            case .some(false): lastAction = "pod UNREACHABLE"
-+                            case .none: lastAction = "no pod (not in a loan)"
-+                            }
-+                        }
-+                    }
-+                }
-+
 +                Divider().padding(.vertical, 2)
 +
 +                Text("CGM HEALTH").font(.footnote).foregroundColor(.secondary)
@@ -358,11 +344,8 @@ index 00000000..31004dc0
 +                row("state", cgm?.lifecycle ?? "—")
 +                row("expires", cgm?.expiresIn ?? "—")
 +
-+                if let needs = G7WatchDirectRead.needsCodeNote(for: cgm?.needsCodeFor) {
-+                    Text(needs).font(.caption2).foregroundColor(.red)
-+                }
-+                if let searching = G7WatchDirectRead.searchingNote(cgm?.isSearching ?? false) {
-+                    Text(searching).font(.caption2).foregroundColor(.orange)
++                if cgm?.isSearching == true {
++                    Text("searching for the sensor").font(.caption2).foregroundColor(.orange)
 +                }
 +
 +                Divider().padding(.vertical, 2)
@@ -483,7 +466,7 @@ index 00000000..31004dc0
 +}
 diff --git a/WatchApp Extension/StockLoop/RuntimeStateLog.swift b/WatchApp Extension/StockLoop/RuntimeStateLog.swift
 new file mode 100644
-index 00000000..44999a0a
+index 000000000..44999a0aa
 --- /dev/null
 +++ b/WatchApp Extension/StockLoop/RuntimeStateLog.swift	
 @@ -0,0 +1,75 @@
@@ -563,7 +546,7 @@ index 00000000..44999a0a
 +    }
 +}
 diff --git a/WatchApp Extension/StockLoop/SportLog.swift b/WatchApp Extension/StockLoop/SportLog.swift
-index 0f81cdec..66a3e2bd 100644
+index 0f81cdeca..66a3e2bdd 100644
 --- a/WatchApp Extension/StockLoop/SportLog.swift	
 +++ b/WatchApp Extension/StockLoop/SportLog.swift	
 @@ -2,19 +2,102 @@
@@ -673,10 +656,10 @@ index 0f81cdec..66a3e2bd 100644
  
      private static let lastLock = NSLock()
 diff --git a/WatchApp Extension/StockLoop/StockLoopSession.swift b/WatchApp Extension/StockLoop/StockLoopSession.swift
-index f47aa60b..2fec8899 100644
+index 2e7eadd7b..d9f07dd48 100644
 --- a/WatchApp Extension/StockLoop/StockLoopSession.swift	
 +++ b/WatchApp Extension/StockLoop/StockLoopSession.swift	
-@@ -134,7 +134,14 @@ final class StockLoopSession {
+@@ -135,7 +135,14 @@ final class StockLoopSession {
  
                  // Uploads, when the Start grant carried service configurations.
                  LoanRemoteUploads.shared.begin(loopManager: self.stack.loopManager)
@@ -691,7 +674,7 @@ index f47aa60b..2fec8899 100644
                  // Normally already done by teardownPump.
                  LoanRemoteUploads.shared.end()
                  LoopStallWatchdog.disarm()
-@@ -153,6 +160,34 @@ final class StockLoopSession {
+@@ -154,6 +161,34 @@ final class StockLoopSession {
          SportLog.event("session", "Sport Mode ready, build \(BuildDetails.default.codeIdentity)")
      }
  
@@ -727,7 +710,7 @@ index f47aa60b..2fec8899 100644
      nonisolated func handleIncomingIfLoanMessage(_ userInfo: [String: Any]) -> Bool {
          guard LoanProtocol.isLoanTransport(userInfo) else { return false }
 diff --git a/WatchApp Extension/StockLoop/WatchLoopManager+Glucose.swift b/WatchApp Extension/StockLoop/WatchLoopManager+Glucose.swift
-index 75500b45..cf6af9a5 100644
+index c93bf7691..aff10d999 100644
 --- a/WatchApp Extension/StockLoop/WatchLoopManager+Glucose.swift	
 +++ b/WatchApp Extension/StockLoop/WatchLoopManager+Glucose.swift	
 @@ -38,6 +38,18 @@ extension WatchLoopManager {
@@ -750,7 +733,7 @@ index 75500b45..cf6af9a5 100644
  
      /// Stock `DeviceDataManager.receivedUnreliableCGMReading`: with the sensor's data unreliable, a
 diff --git a/WatchApp Extension/StockLoop/WatchLoopManager.swift b/WatchApp Extension/StockLoop/WatchLoopManager.swift
-index 49f1c610..7b554cb3 100644
+index 411689e26..052de9c2c 100644
 --- a/WatchApp Extension/StockLoop/WatchLoopManager.swift	
 +++ b/WatchApp Extension/StockLoop/WatchLoopManager.swift	
 @@ -133,6 +133,9 @@ final class WatchLoopManager {
@@ -764,7 +747,7 @@ index 49f1c610..7b554cb3 100644
      private var manualBolusInFlight: (startedAt: Date, units: Double?)?
  
 diff --git a/WatchApp/ContentView.swift b/WatchApp/ContentView.swift
-index 5adf9bec..bc5cf692 100644
+index bce0bf78a..e8e31cbb4 100644
 --- a/WatchApp/ContentView.swift
 +++ b/WatchApp/ContentView.swift
 @@ -51,6 +51,12 @@ struct ContentView: View {

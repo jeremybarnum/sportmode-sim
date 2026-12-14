@@ -1,8 +1,9 @@
-From 82c8dc6a5aa2824d465ec4c74c15eca03010ab1e Mon Sep 17 00:00:00 2001
+From 20a606b8f98dc35ce7f4a51490f114caa47f14b1 Mon Sep 17 00:00:00 2001
 From: Simulator testing <sim-testing@localhost>
 Date: Mon, 16 Nov 2026 13:54:20 -0500
 Subject: [PATCH] A time scale for Simulator testing, behind a build flag
 
+(cherry picked from commit c8e333595261ae76576be897684b5fabffda3073)
 ---
  Loop/Managers/DeviceDataManager.swift         |  4 +--
  .../PodLoanPhoneController+Grant.swift        |  4 +--
@@ -13,10 +14,10 @@ Subject: [PATCH] A time scale for Simulator testing, behind a build flag
  6 files changed, 42 insertions(+), 10 deletions(-)
 
 diff --git a/Loop/Managers/DeviceDataManager.swift b/Loop/Managers/DeviceDataManager.swift
-index 5282db0d..de989e95 100644
+index 4e314672c..118b31ae0 100644
 --- a/Loop/Managers/DeviceDataManager.swift
 +++ b/Loop/Managers/DeviceDataManager.swift
-@@ -655,7 +655,7 @@ final class DeviceDataManager {
+@@ -653,7 +653,7 @@ final class DeviceDataManager {
          //  - Keeping the interval floor stops a fast CGM (or the irregular ~2 min heartbeat) from
          //    looping more often than once per ~5 min, matching the push path's rate limit.
          let lastLoopCompleted = self.loopControl.lastLoopCompleted
@@ -25,20 +26,20 @@ index 5282db0d..de989e95 100644
              self.log.default("Triggering Loop from refreshCGM() — new glucose stored")
              await self.checkPumpDataAndLoop()
          }
-@@ -975,7 +975,7 @@ extension DeviceDataManager: CGMManagerDelegate {
+@@ -976,7 +976,7 @@ extension DeviceDataManager: CGMManagerDelegate {
          let now = Date()
          // A CGM can re-deliver readings the store already holds (Nightscout polls do, every
          // poll). Only a reading that was actually stored is a reason to run the loop.
 -        if storedNewGlucose, now.timeIntervalSince(self.lastCGMLoopTrigger) > .minutes(4.2) {
 +        if storedNewGlucose, now.timeIntervalSince(self.lastCGMLoopTrigger) > LoanControl.scaled(.minutes(4.2)) {
              self.log.default("Triggering loop from new CGM data at %{public}@", String(describing: now))
-             self.lastCGMLoopTrigger = now
+             if !holdsAutomaticDosingForPodLoan { self.lastCGMLoopTrigger = now }
              // Not awaited: the manager's next call shouldn't wait for a loop cycle.
 diff --git a/Loop/Managers/PodLoanPhoneController+Grant.swift b/Loop/Managers/PodLoanPhoneController+Grant.swift
-index 593a2e2c..a27cde3d 100644
+index dd4b160b2..e7406d7df 100644
 --- a/Loop/Managers/PodLoanPhoneController+Grant.swift
 +++ b/Loop/Managers/PodLoanPhoneController+Grant.swift
-@@ -315,10 +315,10 @@ extension PodLoanPhoneController {
+@@ -314,10 +314,10 @@ extension PodLoanPhoneController {
      }
  
      /// Floor on unprompted refreshes (~25 KB each).
@@ -52,23 +53,23 @@ index 593a2e2c..a27cde3d 100644
      /// Everything in the settings the wrist would behave differently on.
      private static func settingsFingerprint(_ s: LoopSettings) -> String {
 diff --git a/Loop/Managers/PodLoanPhoneController+Settle.swift b/Loop/Managers/PodLoanPhoneController+Settle.swift
-index d33fecfe..f37f5bf6 100644
+index a446bd233..b06373548 100644
 --- a/Loop/Managers/PodLoanPhoneController+Settle.swift
 +++ b/Loop/Managers/PodLoanPhoneController+Settle.swift
 @@ -16,7 +16,7 @@ import UserNotifications
  extension PodLoanPhoneController {
  
-     /// Ceiling on the settle; also bounds how long a grant can be refused as not-yet-ready.
+     /// Ceiling on the settle, and when the looper is told the pod has not answered.
 -    static let reclaimSettleTimeout: TimeInterval = .minutes(5)
 +    static let reclaimSettleTimeout: TimeInterval = LoanControl.scaled(.minutes(5))
  
-     /// A typical settle; the progress bar is drawn against it.
-     static let reclaimSettleExpectation: TimeInterval = 10
+     static let podUnreachedTitle = NSLocalizedString("iPhone Can't Reach the Pod", comment: "Phone notice title: the phone has the pod again after Sport Mode and has not reached it for five minutes")
+     static let podUnreachedBody = NSLocalizedString("Nobody is looping. Start Sport Mode again to resume looping.", comment: "Phone notice body: the phone has the pod again after Sport Mode and has not reached it for five minutes")
 diff --git a/LoopCore/PodLoan/LoanControl.swift b/LoopCore/PodLoan/LoanControl.swift
-index 40a5003e..b0eaa014 100644
+index 57f233f93..5b841d3e2 100644
 --- a/LoopCore/PodLoan/LoanControl.swift
 +++ b/LoopCore/PodLoan/LoanControl.swift
-@@ -220,12 +220,33 @@ public enum LoanControl {
+@@ -243,12 +243,33 @@ public enum LoanControl {
          }
      }
  
@@ -107,10 +108,10 @@ index 40a5003e..b0eaa014 100644
      /// How long a takeover has to reach the pod, for a grant and for an offline start alike. Every
      /// takeover seen reached the pod within 25 s, most within 4; a pod not reached in a minute was
 diff --git a/LoopTests/LoanControlTests.swift b/LoopTests/LoanControlTests.swift
-index 58ae724d..dcc929a4 100644
+index d35f52c13..31a0b6bf1 100644
 --- a/LoopTests/LoanControlTests.swift
 +++ b/LoopTests/LoanControlTests.swift
-@@ -169,4 +169,15 @@ final class LoanControlTests: XCTestCase {
+@@ -201,4 +201,15 @@ final class LoanControlTests: XCTestCase {
          XCTAssertEqual(C.watchReportOverdue, 6 * 60)
          XCTAssertEqual(C.watchSilenceWarning, 20 * 60)
      }
@@ -127,16 +128,16 @@ index 58ae724d..dcc929a4 100644
 +    }
  }
 diff --git a/WatchApp Extension/StockLoop/WatchLoopManager.swift b/WatchApp Extension/StockLoop/WatchLoopManager.swift
-index 55eacfcc..2485f261 100644
+index 775948005..411689e26 100644
 --- a/WatchApp Extension/StockLoop/WatchLoopManager.swift	
 +++ b/WatchApp Extension/StockLoop/WatchLoopManager.swift	
-@@ -529,7 +529,7 @@ final class WatchLoopManager {
- 
+@@ -535,7 +535,7 @@ final class WatchLoopManager {
      /// Stock's 4.2-minute gate, checked and claimed in one step: true means this caller runs the cycle.
+     /// Without a pod nothing can loop, so the try does not count.
      func claimCGMLoopTrigger(at now: Date) -> Bool {
 -        guard now.timeIntervalSince(lastCGMLoopTrigger) > .minutes(4.2) else { return false }
 +        guard now.timeIntervalSince(lastCGMLoopTrigger) > LoanControl.scaled(.minutes(4.2)) else { return false }
-         lastCGMLoopTrigger = now
+         if pumpManager != nil { lastCGMLoopTrigger = now }
          return true
      }
 -- 
