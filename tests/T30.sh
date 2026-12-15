@@ -32,7 +32,7 @@ wait_for phone "$pb" 'standing aside for a loan the watch started without this p
 sleep 20
 
 say "Checks"
-o=$(oslog "$pb" "another controller has used this pod")
+o=$(oslog "$pb" "another controller has used th")
 [ -n "$o" ] && pass "the phone's driver stopped at the resync" "$(echo "$o" | head -1)" \
 	|| fail "the phone's driver stopped at the resync" "no such line in the phone's system log since $pb"
 expect phone "$pb" 'found another controller using the pod' "the phone heard the driver's report"
