@@ -19,7 +19,7 @@ reset
 
 say "The watch reads the sensor itself, then places its next request"
 t=$(now)
-wait_for watch "$t" 'G7 reading' $(( $(sc 900) + 60 )) >/dev/null
+wait_for watch "$t" "$WATCH_READING" $(( $(sc 900) + 60 )) >/dev/null
 r=$(now)
 end=$(($(date +%s) + $(sc 600) + 60))
 until watch_oslog "$r" "[g7-watch] lodged" | grep -q .; do
@@ -41,13 +41,13 @@ until [ "$(tail -n +"$((from + 1))" "$RUN/g7.log" | grep -c 'reading [0-9]*:')" 
 done
 say "sensor gave two readings since the loss"
 tsleep 20
-expect_none watch "$lost" 'G7 reading' "no watch reading after the lost request"
+expect_none watch "$lost" "$WATCH_READING" "no watch reading after the lost request"
 
 say "Relaunch the watch app"
 sim launch watch
 back=$(now)
-wait_for watch "$back" 'G7 reading' $(( $(sc 600) + 90 )) >/dev/null
+wait_for watch "$back" "$WATCH_READING" $(( $(sc 600) + 90 )) >/dev/null
 
 say "Checks"
-expect watch "$back" 'G7 reading' "the watch reads again after the relaunch"
+expect watch "$back" "$WATCH_READING" "the watch reads again after the relaunch"
 verdict

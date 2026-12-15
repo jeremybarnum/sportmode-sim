@@ -25,7 +25,7 @@ set -u
 hold() {
 	local i t
 	sim glucose "$1"
-	for i in $(seq 1 "$2"); do t=$(now); wait_for watch "$t" 'G7 reading' 330 >/dev/null; done
+	for i in $(seq 1 "$2"); do t=$(now); wait_for watch "$t" "$WATCH_READING" 330 >/dev/null; done
 }
 
 say "$TEST — a take-back after the watch ended a temp early"
@@ -52,7 +52,7 @@ if [ "${LATE_TEMP:-0}" = 1 ]; then
 	for v in 107 99 91 83 75 75 75; do
 		sim glucose "$v"
 		t=$(now)
-		wait_for watch "$t" 'G7 reading' 330 >/dev/null
+		wait_for watch "$t" "$WATCH_READING" 330 >/dev/null
 		sleep 15
 		[ -n "$(lines watch "$tt" 'temp basal 0\.00 U/hr recorded')" ] && break
 	done
@@ -112,7 +112,7 @@ fi
 [ -n "$ended" ] || for v in 90 105 110 110 110 120 130 110 110 110; do
 	sim glucose "$v"
 	t=$(now)
-	wait_for watch "$t" 'G7 reading' 330 >/dev/null
+	wait_for watch "$t" "$WATCH_READING" 330 >/dev/null
 	sleep 15
 	ended=$(lines watch "$lt" 'temp basal (cancel|[0-9.]+ U/hr) recorded' | head -1)
 	[ -n "$ended" ] && break

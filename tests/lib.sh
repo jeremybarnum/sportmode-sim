@@ -52,6 +52,10 @@ oslog_wait() { # since text seconds
 }
 
 # An app's log lines since a time (today), matching a regex.
+# The watch's reading from its own sensor, whatever the sensor ("G7 reading …", "G7 Simulator reading …",
+# "Libre 3 Plus reading …"); the relayed "phone reading …" line starts lower-case and does not match.
+WATCH_READING='\[glucose\] [A-Z][^,]* reading [0-9]+ mg/dL'
+
 lines() { # side since regex
 	"$SIM" since "$1" "$2" "$3" 2>/dev/null
 }
@@ -518,12 +522,12 @@ reset() {
 watch_reads_sensor() {
 	local since
 	since=$(date -v-7M +%T)
-	[ -n "$(lines watch "$since" 'G7 reading')" ] && return 0
+	[ -n "$(lines watch "$since" "$WATCH_READING")" ] && return 0
 	say "the watch has not read the sensor for 7 minutes: relaunching its app"
 	since=$(now)
 	"$SIM" launch watch >/dev/null
 	"$UI" ensure watch >/dev/null
-	wait_for watch "$since" 'G7 reading' 420
+	wait_for watch "$since" "$WATCH_READING" 420
 }
 
 # The simulated pod's log lines since a time, matching a regex (it stamps whole seconds): what reached
