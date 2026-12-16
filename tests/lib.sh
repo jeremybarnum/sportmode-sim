@@ -519,8 +519,11 @@ reset() {
 
 # The watch reads the sensor itself during a loan: if it has not in the last 7 minutes, relaunch
 # its app and wait for a reading (a restarted simulator can leave the watch's link without a sensor).
+# A sensor that serves one device at a time (a Libre 3: WATCH_SENSOR_IN_LOAN_ONLY=1 in the rig's .sims)
+# is the phone's until a loan takes it, so the watch has no reading to show between tests.
 watch_reads_sensor() {
 	local since
+	[ "${WATCH_SENSOR_IN_LOAN_ONLY:-0}" = 1 ] && return 0
 	since=$(date -v-7M +%T)
 	[ -n "$(lines watch "$since" "$WATCH_READING")" ] && return 0
 	say "the watch has not read the sensor for 7 minutes: relaunching its app"
