@@ -4,6 +4,7 @@
 # README.md for setup and how the bench tests map to these commands.
 #
 #   sim.sh build            clone and build the simulators and libraries into build/ (idempotent)
+#   sim.sh build-medtrum    the two Medtrum patch simulators only (also part of build)
 #   sim.sh sims             create and pair a phone and a watch Simulator for the run (once)
 #   sim.sh apps             build Loop's phone and watch apps for the Simulators (WORKSPACE=...)
 #   sim.sh install          install the built apps on the Simulators
@@ -57,6 +58,10 @@ sims_file=$here/.sims${RIG:+-$RIG}
 # the changes proposed upstream; g7sim builds ImpossiBLE with its own patches).
 G7SIM=https://github.com/jeremybarnum/g7sim; G7SIM_COMMIT=2d278e9
 POD=https://github.com/jeremybarnum/pod;     POD_COMMIT=88864e1
+# The Medtrum patches, for a Medtrum rig (POD_SIM=$out/medtrum-sim or $out/medtrum-mac-sim in its .sims-<rig>):
+# medtrum-sim (Go, ESP-Sim's patch core) and the unified pump simulator's Medtrum patch (Swift).
+MEDTRUM_SIM=https://github.com/jeremybarnum/medtrum-sim;                 MEDTRUM_SIM_COMMIT=26e4070
+PUMPSIM=https://github.com/jeremybarnum/unified-pump-simulator;          PUMPSIM_COMMIT=8163816
 
 [ -f "$sims_file" ] && . "$sims_file"
 # POD_SIM (in a rig's .sims): another pod simulator build for that rig, such as one with a change
@@ -116,6 +121,16 @@ build() {
 	go -C "$out/pod" build -o "$out/pod-sim" . && echo "built pod-sim"
 	go -C "$out/g7sim" build -o "$out/g7-sim" . && echo "built g7-sim"
 	go -C "$out/g7sim" build -o "$out/impossible-mux" ./cmd/impossible-mux && echo "built impossible-mux"
+	build_medtrum
+}
+
+# The two Medtrum patch simulators, built into the rig's folder under new names, so a running one keeps its file.
+build_medtrum() {
+	clone $MEDTRUM_SIM $MEDTRUM_SIM_COMMIT "$out/medtrum-sim-src"
+	go -C "$out/medtrum-sim-src" build -o "$out/medtrum-sim.new" . && mv -f "$out/medtrum-sim.new" "$out/medtrum-sim" \
+		&& echo "built medtrum-sim"
+	clone $PUMPSIM $PUMPSIM_COMMIT "$out/unified-pump-simulator"
+	"$out/unified-pump-simulator/Tools/MedtrumSim/build.sh" "$out/medtrum-mac-sim" >/dev/null && echo "built medtrum-mac-sim"
 }
 
 # A pair of its own, so nothing else erases the onboarding. The newest iPhone and Apple Watch
@@ -398,6 +413,7 @@ logof() {
 
 case "${1:-}" in
 build) build ;;
+build-medtrum) mkdir -p "$out"; build_medtrum ;;
 sims) sims ;;
 apps) apps ;;
 install) install ;;

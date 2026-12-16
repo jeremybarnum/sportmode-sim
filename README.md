@@ -178,6 +178,29 @@ its sensor session has ended, showing "Sensor expired" where Start should be, so
 the reset with "could not get the watch back to Start". A real new G7 has a new name, so this is the
 rig's problem only.
 
+## A Medtrum rig
+
+The pod's place can be taken by a simulated Medtrum patch, for a Loop build with the Medtrum Sport Mode
+prototype (MedtrumKit's `medtrum-sim/watch` work; the apps' Simulator shortcuts off). Two simulators of the
+patch, both built by `./sim.sh build` (or `./sim.sh build-medtrum` alone) at the commits pinned at the top
+of `sim.sh`:
+- `build/medtrum-sim`: `jeremybarnum/medtrum-sim`, Go around ESP-Sim's C patch core.
+- `build/medtrum-mac-sim`: the Medtrum patch of `jeremybarnum/unified-pump-simulator` (branch
+  `sportmode/rig`; a fork of `bastiaanv/unified-pump-simulator` by way of `yurique`'s patch-records work),
+  Swift, written from the driver's side. The same patch, as a Mac app, serves a real phone or watch over the
+  Mac's own Bluetooth.
+
+Both take the pod simulator's command line and answer `GET /status` with `delivered`, so the rig runs
+either: in the rig's `.sims-<rig>`, `POD_SIM=$out/medtrum-sim` or `POD_SIM=$out/medtrum-mac-sim`, with its
+own `SLOT`. On the phone, the pump is set up as a Medtrum Nano 200U with base serial `4A12D828`, primed and
+activated through the Medtrum screens; the passcode prompt at Deactivate Patch takes
+`./ui.sh phone systype '0000\n'`, as for a phone bolus. Switching a rig from one simulator to the other: deactivate the
+patch on the phone first, then give the new simulator the old one's Bluetooth identity (the watch keeps
+its own handle on the base between loans): the Go simulator keeps it as `peripheral` in
+`build/run-<rig>/pod-state.toml`, the Swift one as `medtrumMacSim.peripheralID` in its state file
+(PlistBuddy). Start with `-fresh-pod` and set up the new patch. Pod-only tests (T24, T27, T31, T34, T35)
+fail on a Medtrum rig.
+
 ## Two rigs at once
 
 Rigs run side by side when they are in different slots: `SLOT=1` in a second rig's `.sims-<rig>`
