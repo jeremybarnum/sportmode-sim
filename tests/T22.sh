@@ -111,9 +111,11 @@ expect watch "$a2" 'loan [0-9]+ active' "(a) the Start after the bolus went thro
 expect watch "$b" 'hand-back refused( at the tap)?: a bolus is being given' "(b) End refused while the watch's bolus is being given"
 expect_none_between phone "$b" "$b2" 'offer RX' "(b) no hand-back offer reached the phone during the bolus"
 expect watch "$b2" 'loan closed' "(b) the End after the bolus handed back"
-acc=$(lines watch "$b3" 'manual bolus .* accepted by the pod' | head -1 | cut -c1-8)
-if [ -n "$acc" ] && [ "$te" \< "$acc" ]; then pass "(b2) the End came before the pod accepted the bolus (End $te, accepted $acc)" ""
-else fail "(b2) the End came before the pod accepted the bolus (End $te, accepted ${acc:-never})" ""; fi
+# Compared to the millisecond in the watch's own log: a fast pump accepts within the second of the End.
+acc=$(lines watch "$b3" 'manual bolus .* accepted by the pod' | head -1 | cut -c1-12)
+tend=$(lines watch "$te" 'hand-back (refused|requested)' | head -1 | cut -c1-12)
+if [ -n "$acc" ] && [ -n "$tend" ] && [ "$tend" \< "$acc" ]; then pass "(b2) the End came before the pod accepted the bolus (End $tend, accepted $acc)" ""
+else fail "(b2) the End came before the pod accepted the bolus (End ${tend:-not seen}, accepted ${acc:-never})" ""; fi
 expect watch "$te" 'hand-back refused at the tap: a bolus is being given, ending when the pod has it' "(b2) End refused while the bolus was sent but not yet accepted"
 expect_none_between watch "$te" "$c" 'hand-back requested' "(b2) no hand-back started"
 expect_none_between phone "$te" "$c" 'offer RX' "(b2) no hand-back offer reached the phone"
