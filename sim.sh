@@ -110,7 +110,8 @@ build() {
 	clone $G7SIM $G7SIM_COMMIT "$out/g7sim"
 	clone $POD $POD_COMMIT "$out/pod"
 	# ImpossiBLE for the iOS and watchOS Simulators, with g7sim's fixes, then this harness's own
-	# (impossible-patches: the socket from the app's environment, for rigs in different slots).
+	# (impossible-patches: the socket from the app's environment, for rigs in different slots; the
+	# restore identifier rule, a second central refused while the first with its identifier lives).
 	"$out/g7sim/simulator/build-impossible.sh" "$out/impossible" >/dev/null
 	for patch in "$here"/impossible-patches/*.patch; do git -C "$out/impossible/ImpossiBLE" apply "$patch"; done
 	build_impossible iphonesimulator arm64-apple-ios15.0-simulator libImpossiBLE.dylib
@@ -261,9 +262,11 @@ install() {
 
 launch() {
 	need_sims
+	# IMPOSSIBLE_DIR: another build of the stand-in for one rig (a change tried before every rig takes it).
+	imp=${IMPOSSIBLE_DIR:-$out/impossible}
 	case "$1" in
-	phone) dev=$PHONE; id=$PHONE_ID; lib=$out/impossible/libImpossiBLE.dylib:$out/libSimLink-ios.dylib ;;
-	watch) dev=$WATCH; id=$WATCH_ID; lib=$out/impossible/libImpossiBLE-watch.dylib:$out/libSimLink-watch.dylib ;;
+	phone) dev=$PHONE; id=$PHONE_ID; lib=$imp/libImpossiBLE.dylib:$out/libSimLink-ios.dylib ;;
+	watch) dev=$WATCH; id=$WATCH_ID; lib=$imp/libImpossiBLE-watch.dylib:$out/libSimLink-watch.dylib ;;
 	*) echo "launch phone|watch" >&2; exit 2 ;;
 	esac
 	# A Simulator that is shut down (a Mac restart, or a driver that booted it and ended) boots first.

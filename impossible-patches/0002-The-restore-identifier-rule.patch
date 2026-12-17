@@ -1,0 +1,210 @@
+The restore identifier rule, as CoreBluetooth keeps it.
+
+A central made with a restore identifier holds it while that central lives. A second central made with
+the same identifier meanwhile is refused: it reports unsupported once and never powers on, and its
+commands are ignored with an API MISUSE line. Freeing the first central frees the identifier. (Seen on a
+watch 12-16: bluetoothd logged "Duplicate restore identifier" for a Medtrum driver's second central while
+the first one's session was still registered; another central's session was unregistered when it was
+freed.) The stand-in logs every central given an identifier, with a count for the app run.
+
+diff --git a/Sources/ImpossiBLE/CBSActivator.m b/Sources/ImpossiBLE/CBSActivator.m
+index 265e500..9a93401 100644
+--- a/Sources/ImpossiBLE/CBSActivator.m
++++ b/Sources/ImpossiBLE/CBSActivator.m
+@@ -19,6 +19,11 @@
+ static void *kCBSScanWireOptionsKey = &kCBSScanWireOptionsKey;
+ static void *kCBSCentralKeyKey = &kCBSCentralKeyKey;
+ static void *kCBSInitialStateReportedKey = &kCBSInitialStateReportedKey;
++// Restore identifiers, as CoreBluetooth keeps them: a central made with one belongs to the app while it
++// lives. A second central made with the same identifier meanwhile is refused: it reads unsupported,
++// never powers on, and its commands go nowhere (seen on a watch, 12-16).
++static void *kCBSRestoreRefusedKey = &kCBSRestoreRefusedKey;
++static NSMapTable<NSString *, CBCentralManager *> *gRestoreOwners;
+ static CBCentralManager *cbs_owner_central_for_peripheral(NSUUID *identifier);
+ static NSArray<CBSPeripheral *> *cbs_all_peripherals_for_uuid(NSUUID *uuid);
+ static uint64_t gNextCentralId = 1;
+@@ -1761,9 +1766,90 @@ static void cbs_post_init(id obj, id delegate, dispatch_queue_t queue) {
+     });
+ }
+ 
++static BOOL cbs_refused(id central) {
++    return central && objc_getAssociatedObject(central, kCBSRestoreRefusedKey) != nil;
++}
++
++static NSObject *cbs_restore_lock(void) {
++    static NSObject *lock;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{ lock = [NSObject new]; });
++    return lock;
++}
++
++// Claims a restore identifier for a central being made: YES when it is free, or its central is gone.
++static BOOL cbs_claim_restore_identifier(id central, NSDictionary *options, CBCentralManager **owner) {
++    id identifier = [options isKindOfClass:[NSDictionary class]] ? options[CBCentralManagerOptionRestoreIdentifierKey] : nil;
++    if (!central || ![identifier isKindOfClass:[NSString class]]) {
++        return YES;
++    }
++    @synchronized (cbs_restore_lock()) {
++        if (!gRestoreOwners) {
++            gRestoreOwners = [NSMapTable strongToWeakObjectsMapTable];
++        }
++        CBCentralManager *current = [gRestoreOwners objectForKey:identifier];
++        if (current && current != central) {
++            *owner = current;
++            NSLog(@"ImpossiBLE: a second central with restore identifier %@ while the first lives: unsupported, as in CoreBluetooth", identifier);
++            return NO;
++        }
++        [gRestoreOwners setObject:central forKey:identifier];
++        static NSCountedSet *claims;
++        if (!claims) {
++            claims = [NSCountedSet set];
++        }
++        [claims addObject:identifier];
++        NSLog(@"ImpossiBLE: restore identifier %@ given to a new central (%lu in this run; no other central with it lives)",
++              identifier, (unsigned long)[claims countForObject:identifier]);
++        return YES;
++    }
++}
++
++// A refused central: out of the registries the initializer's setDelegate may have put it in, and its
++// one state report (unsupported) on its queue.
++static void cbs_refuse(id obj, CBCentralManager *owner, dispatch_queue_t queue) {
++    objc_setAssociatedObject(obj, kCBSRestoreRefusedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    [gCentrals removeObject:obj];
++    NSString *key = objc_getAssociatedObject(obj, kCBSCentralKeyKey);
++    if (key) {
++        [gCentralByKey removeObjectForKey:key];
++    }
++    if (gCentral == obj) {
++        gCentral = owner;
++    }
++    if (objc_getAssociatedObject(obj, kCBSDelegateQueueKey)) {
++        return;
++    }
++    dispatch_queue_t q = queue ?: dispatch_get_main_queue();
++    // The queue also tells cbs_post_init, from a shorter initializer's outer call, that it is done.
++    objc_setAssociatedObject(obj, kCBSDelegateQueueKey, q, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    __weak CBCentralManager *weakCentral = obj;
++    dispatch_async(q, ^{
++        CBCentralManager *central = weakCentral;
++        id delegate = central.delegate;
++        if (central && [delegate respondsToSelector:@selector(centralManagerDidUpdateState:)]) {
++            [delegate centralManagerDidUpdateState:central];
++        }
++    });
++}
++
++static void cbs_misuse(id central, const char *command) {
++    NSLog(@"ImpossiBLE: API MISUSE: %s on a central refused for its restore identifier (state unsupported)", command);
++}
++
+ static id (*orig_init)(id, SEL, id, dispatch_queue_t, NSDictionary *);
+ static id cbs_init(id self, SEL _cmd, id delegate, dispatch_queue_t queue, NSDictionary *options) {
++    // Marked before the initializer runs: it sets the delegate, and a refused central must not register.
++    CBCentralManager *owner = nil;
++    BOOL claimed = cbs_claim_restore_identifier(self, options, &owner);
++    if (!claimed) {
++        objc_setAssociatedObject(self, kCBSRestoreRefusedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    }
+     id obj = orig_init(self, _cmd, delegate, queue, options);
++    if (!claimed) {
++        cbs_refuse(obj, owner, queue);
++        return obj;
++    }
+     cbs_post_init(obj, delegate, queue);
+     return obj;
+ }
+@@ -1784,6 +1870,9 @@ static id cbs_init_plain(id self, SEL _cmd) {
+ 
+ static CBManagerState (*orig_state)(id, SEL);
+ static CBManagerState cbs_state(id self, SEL _cmd) {
++    if (cbs_refused(self)) {
++        return CBManagerStateUnsupported;
++    }
+     if (gPoweredOff) {
+         return CBManagerStatePoweredOff;
+     }
+@@ -1808,6 +1897,9 @@ static BOOL cbs_supports_features(id self, SEL _cmd, CBCentralManagerFeature fea
+ static void (*orig_setDelegate)(id, SEL, id);
+ static void cbs_setDelegate(id self, SEL _cmd, id delegate) {
+     orig_setDelegate(self, _cmd, delegate);
++    if (cbs_refused(self)) {
++        return;
++    }
+     gCentral = self;
+     cbs_register_central((CBCentralManager *)self);
+     dispatch_queue_t q = objc_getAssociatedObject(self, kCBSDelegateQueueKey);
+@@ -1825,6 +1917,10 @@ static void cbs_setDelegate(id self, SEL _cmd, id delegate) {
+ 
+ static void (*orig_scan)(id, SEL, NSArray *, NSDictionary *);
+ static void cbs_scan(id self, SEL _cmd, NSArray *services, NSDictionary *options) {
++    if (cbs_refused(self)) {
++        cbs_misuse(self, "scanForPeripheralsWithServices:options:");
++        return;
++    }
+     CBCentralManager *central = (CBCentralManager *)self;
+     gCentral = central;
+     cbs_register_central(central);
+@@ -1839,6 +1935,9 @@ static void cbs_scan(id self, SEL _cmd, NSArray *services, NSDictionary *options
+ 
+ static void (*orig_stop)(id, SEL);
+ static void cbs_stop(id self, SEL _cmd) {
++    if (cbs_refused(self)) {
++        return;
++    }
+     CBCentralManager *central = (CBCentralManager *)self;
+     gCentral = central;
+     objc_setAssociatedObject(central, kCBSIsScanningKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+@@ -1847,6 +1946,10 @@ static void cbs_stop(id self, SEL _cmd) {
+ 
+ static void (*orig_connect)(id, SEL, id, NSDictionary *);
+ static void cbs_connect_peripheral(id self, SEL _cmd, id peripheral, NSDictionary *options) {
++    if (cbs_refused(self)) {
++        cbs_misuse(self, "connectPeripheral:options:");
++        return;
++    }
+     CBCentralManager *central = (CBCentralManager *)self;
+     gCentral = central;
+     id ident = [peripheral respondsToSelector:@selector(identifier)] ? [peripheral identifier] : nil;
+@@ -1874,6 +1977,10 @@ static void cbs_connect_peripheral(id self, SEL _cmd, id peripheral, NSDictionar
+ 
+ static void (*orig_cancel)(id, SEL, id);
+ static void cbs_cancel(id self, SEL _cmd, id peripheral) {
++    if (cbs_refused(self)) {
++        cbs_misuse(self, "cancelPeripheralConnection:");
++        return;
++    }
+     CBCentralManager *central = (CBCentralManager *)self;
+     gCentral = central;
+     id ident = [peripheral respondsToSelector:@selector(identifier)] ? [peripheral identifier] : nil;
+@@ -1919,6 +2026,10 @@ static void cbs_dealloc(__unsafe_unretained id self, SEL _cmd) {
+ 
+ static void (*orig_register_for_connection_events)(id, SEL, NSDictionary *);
+ static void cbs_register_for_connection_events(id self, SEL _cmd, NSDictionary *options) {
++    if (cbs_refused(self)) {
++        cbs_misuse(self, "registerForConnectionEventsWithOptions:");
++        return;
++    }
+     gCentral = self;
+     if (!gConnectionEventCentrals) {
+         gConnectionEventCentrals = [NSHashTable weakObjectsHashTable];
+@@ -1933,6 +2044,9 @@ static void cbs_register_for_connection_events(id self, SEL _cmd, NSDictionary *
+ 
+ static NSArray *(*orig_retrieve_connected)(id, SEL, NSArray *);
+ static NSArray *cbs_retrieve_connected(id self, SEL _cmd, NSArray *services) {
++    if (cbs_refused(self)) {
++        return @[];
++    }
+     CBCentralManager *central = (CBCentralManager *)self;
+     gCentral = central;
+     NSSet<NSString *> *wantedServices = cbs_normalized_uuid_string_set(services);
+@@ -1969,6 +2083,9 @@ static void cbs_register_for_connection_events(id self, SEL _cmd, NSDictionary *
+ 
+ static NSArray *(*orig_retrieve_peripherals)(id, SEL, NSArray *);
+ static NSArray *cbs_retrieve_peripherals(id self, SEL _cmd, NSArray *identifiers) {
++    if (cbs_refused(self)) {
++        return @[];
++    }
+     CBCentralManager *central = (CBCentralManager *)self;
+     gCentral = central;
+     NSMutableArray *matches = [NSMutableArray array];
