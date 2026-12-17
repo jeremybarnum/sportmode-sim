@@ -285,6 +285,12 @@ tap_start() {
 # A sheet left open on the watch (a list, the bolus screen) hides the pages.
 watch_close_sheets() {
 	local i
+	# Stock's alert for a message the phone did not get (a link that dropped for a moment as the watch
+	# sent): it has OK, not the sheet's close control, and left up it covers every page after it.
+	if shows watch "Unable to Reach iPhone"; then
+		say "the watch shows \"Unable to Reach iPhone\": OK"
+		"$UI" watch tap OK >/dev/null 2>&1; sleep 1
+	fi
 	for i in 1 2 3; do
 		shows watch "$WATCH_CLOSE" || return 0
 		"$UI" watch tap "$WATCH_CLOSE" >/dev/null 2>&1 || return 0
