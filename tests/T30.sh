@@ -16,7 +16,10 @@ say "Phone out of reach; offline start on the watch; two watch cycles"
 sim phone away
 start=$(now)
 offline_start "$start"
-sleep 130
+# Until the watch has used the pod: a pump that keeps no session count (a Mobi) shows another controller
+# only by what it was sent, and the watch's first cycle can be minutes after its takeover.
+wait_for watch "$start" 'cycle computed, dose sent' 420
+sleep 10
 
 # The watch's word must not reach the phone before the phone reaches the pod, or the phone stands aside
 # by the ordinary route (its records) and the driver's stop is never exercised: the phone-watch link

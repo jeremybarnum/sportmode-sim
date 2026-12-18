@@ -46,6 +46,10 @@ expect watch "$tap" 'found another controller using the pod and stopped' "the wa
 expect watch "$tap" 'staying off the pod and telling the looper' "silence: the watch stayed stopped and told the looper"
 expect_count watch "$tap" 'staying off the pod and telling the looper' 1 "told once"
 expect_none_between watch "$tap" "$up" 'taking control again' "the watch did not take the pod on silence"
-expect_none_between watch "$told" "$up" '\[dose\] enacting' "the watch sent the pod nothing while stopped"
+# What reaches the pod: a stopped driver refuses the loop's command before it connects, so the watch's own
+# "enacting" line is no evidence either way.
+l=$(pod_lines "$told" "$PUMP_PROGRAM_WORDS" | awk -v u="$up" '$1 < u' | head -1)
+[ -z "$l" ] && pass "the pod received nothing while the watch was stopped" "no program command from $told to $up" \
+	|| fail "the pod received nothing while the watch was stopped" "$l"
 expect watch "$up" 'phone took the pod back|stood aside|loan closed' "the stop arrived and the watch stood aside"
 verdict
