@@ -34,9 +34,12 @@ shows() { tree | grep -q "label: '$1'"; }
 health_again() {
 	sleep 2
 	shows "Health Access" || return 0
-	ui tap Continue; sleep 2
-	ui tap "Past 30 Days and Future Data"; sleep 1
-	ui tap Allow; sleep 3
+	shows "Select All 6 Topics" && ui tap "Select All 6 Topics"
+	ui swipe up; ui swipe up
+	sleep 1
+	ui tapxy 200 819; sleep 2     # Continue
+	ui tapxy 200 490; sleep 1     # Past 30 Days and Future Data
+	ui tapxy 200 748; sleep 3     # Allow
 	shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
 	shows "Health Access" || ui tap "CGM Status"
 }
