@@ -10,6 +10,9 @@ G7_SOCK=$rig_tmp/impossible-g7.sock
 MUX_API=:$((8087 + 10 * SLOT))
 G7_API=:$((8088 + 10 * SLOT))
 POD_API=:$((8089 + 10 * SLOT))
+# A G6 transmitter (g6-sim), in a rig whose .sims sets G6_SIM: its socket and API port (8086+10n).
+G6_SOCK=$rig_tmp/impossible-g6.sock
+G6_API=:$((8086 + 10 * SLOT))
 LINK=$rig_tmp/sportmode-sim-link   # SimLink's control file: "down" parts the phone and the watch
 export SIMLINK_QUEUE=$rig_tmp/sportmode-sim-queue
 export SPORTMODE_UI=$rig_tmp/sportmode-ui   # the tap drivers' commands and answers

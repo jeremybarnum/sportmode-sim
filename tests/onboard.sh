@@ -1,0 +1,139 @@
+#!/bin/sh
+# Onboards a rig's fresh phone, as README's Setup does by hand: skip setup, notifications and
+# Health allowed, the G7 paired (code 4321), an Omnipod DASH pod paired, Closed Loop on, the watch
+# app launched and Read on Apple Watch on. Run after `sim.sh start -fresh`, `sim.sh install` and
+# `sim.sh launch phone`, on a phone that has never run Loop (`simctl erase`, or a new pair).
+#
+#   RIG=<rig> ./tests/onboard.sh [g7|none]     the CGM to add; none leaves it to the caller
+#
+# Positions are an iPhone of 402 x 874 points (sim.sh sims makes one); labels where the element
+# tree reaches. Each step says what it did; a step that fails stops the script.
+set -e
+cd "$(dirname "$0")/.."
+UI=./ui.sh
+SIM=./sim.sh
+cgm=${1:-g7}
+
+step() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
+ui() { "$UI" phone "$@" >/dev/null; }
+tree() { "$UI" phone tree >/dev/null; cat "$SPORTMODE_UI/phone.tree"; }
+sims_file=.sims${RIG:+-$RIG}
+[ -f "$sims_file" ] || { echo "no $sims_file: run sim.sh sims first" >&2; exit 1; }
+. ./"$sims_file"
+. ./rig.sh
+# The first element whose label (or identifier) is the text: the middle of its frame, "x y".
+centre() {
+	tree | grep -m1 "label: '$1'\|identifier: '$1'" | sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/' \
+		| awk '{printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2}'
+}
+shows() { tree | grep -q "label: '$1'"; }
+
+step "skip setup (long press on the logo)"
+ui wait 20 "Welcome to Loop"
+ui pressxy $(centre loopLogo) 3.5
+sleep 3
+step "notifications allowed; Turn On Alarms closed"
+"$UI" phone sys "10 Allow" >/dev/null 2>&1 || true
+sleep 1
+ui tapxy 127 565     # Turn On Alarms: Close (out of the element tree's reach)
+sleep 2
+step "Health: all topics, past 30 days, Allow"
+if ! "$UI" phone wait 10 "Select All 6 Topics" >/dev/null 2>&1; then
+	# It comes up at the first tap that needs it.
+	ui tap "Pump Status"; ui wait 20 "Select All 6 Topics"
+fi
+ui tap "Select All 6 Topics"
+ui swipe up; ui swipe up
+ui tapxy 200 826     # Continue
+sleep 2
+ui tapxy 200 490     # Past 30 Days and Future Data
+sleep 1
+ui tapxy 200 748     # Allow
+sleep 3
+shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
+# (A pump tap above may have opened Add Pump behind the Health sheet.)
+shows Cancel && ui tap Cancel || true
+
+if [ "$cgm" = g7 ]; then
+	step "CGM: Dexcom G7, code 4321, no Share"
+	ui tap "CGM Status"
+	ui tap "Dexcom G7 / ONE+"
+	ui tap "Pair Sensor"
+	ui "tap~" "Sensor Is On"
+	ui "tap~" "Enter Code by Hand"
+	ui type 4321
+	ui tap Continue
+	ui wait 30 "Not Now"
+	ui tap "Not Now"
+	sleep 2
+fi
+
+step "pump: Omnipod DASH, Novolog"
+ui tap "Pump Status"
+ui tap Omnipod
+ui tap Continue
+ui tap Next
+ui tap Next
+ui tap Novolog
+ui tap Continue
+ui tap "Omnipod DASH"
+ui tap "Confirm Pod Type"
+step "pod: pair, prime, attach"
+ui tap button_next_action                 # Pair Pod
+ui wait 120 "Paired"
+ui tap button_next_action                 # Continue
+ui wait 20 "Attach Pod"
+ui tap button_next_action                 # Continue
+ui tap Confirm
+step "pod: insert the cannula"
+ui slide "Slide Button to insert"
+ui wait 120 "Cannula inserted successfully. Continue."
+ui tap "Cannula inserted successfully. Continue."
+ui tap Yes
+ui tap "Finish Setup"
+sleep 3
+
+step "Closed Loop on"
+ui tap Settings
+set -- $(tree | grep -m1 "Switch.*identifier: 'settingsViewClosedLoopToggle'" | sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/')
+ui tapxy $(awk -v x="$1" -v w="$3" 'BEGIN{printf "%d", x + w - 40}') $(awk -v y="$2" -v h="$4" 'BEGIN{printf "%d", y + h / 2}')
+sleep 1
+tree | grep -q "settingsViewClosedLoopToggle', label: '[^']*', value: 1" || { echo "Closed Loop did not turn on" >&2; exit 1; }
+ui tap Done
+
+step "watch app launched; the phone relaunched to see it"
+"$SIM" launch watch >/dev/null
+sleep 10
+"$SIM" launch phone >/dev/null
+sleep 10
+shows "Alarms are turned OFF" && ui tapxy 127 565 || true
+
+if [ "$cgm" = g7 ]; then
+	step "G7: Read on Apple Watch on"
+	ui tap "CGM Status"
+	ui wait 10 "Dexcom G7"
+	i=0
+	while ! tree | grep -q "Switch, [^,]*, {{[0-9.]*, [1-6][0-9][0-9]\.[0-9]*}.*label: 'Read on Apple Watch'"; do
+		i=$((i + 1)); [ $i -le 8 ] || { echo "no Read on Apple Watch switch: is the watch app seen?" >&2; exit 1; }
+		ui dragxy 200 600 200 350
+	done
+	set -- $(tree | grep -m1 "Switch.*label: 'Read on Apple Watch'" | sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/')
+	ui tapxy $(awk -v x="$1" -v w="$3" 'BEGIN{printf "%d", x + w - 40}') $(awk -v y="$2" -v h="$4" 'BEGIN{printf "%d", y + h / 2}')
+	sleep 1
+	tree | grep -q "Switch.*label: 'Read on Apple Watch', value: 1" || { echo "Read on Apple Watch did not turn on" >&2; exit 1; }
+	# Done is out of reach while the sheet is scrolled: back to its top first.
+	ui dragxy 200 250 200 800; ui dragxy 200 250 200 800
+	ui tap Done
+	ui gone 10 "Dexcom G7"
+	# The watch's sensor radio can come up before its manager is attached ("Not scanning: no
+	# delegate") and then never scans until the next launch: launch it again.
+	sleep 5
+	"$SIM" launch watch >/dev/null
+	step "waiting for the watch to read the sensor itself"
+	i=0
+	until "$SIM" log g7 200 2>/dev/null | grep -q "authenticated as display type 3"; do
+		i=$((i + 1)); [ $i -le 30 ] || { echo "the watch has not read the sensor after 5 minutes" >&2; exit 1; }
+		sleep 10
+	done
+fi
+step "onboarded"

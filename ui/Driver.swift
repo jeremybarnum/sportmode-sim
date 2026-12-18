@@ -105,6 +105,15 @@ final class Driver: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: v[0], dy: v[1]))
                 .press(forDuration: v.count > 2 ? v[2] : 2)
             return (true, "pressed \(arg)")
+        case "dragxy":
+            // From one point to another, in points from the top left: a scroll shorter than a swipe.
+            let v = arg.split(separator: " ").compactMap { Double($0) }
+            guard v.count == 4 else { return (false, "dragxy <x1> <y1> <x2> <y2>") }
+            let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+            origin.withOffset(CGVector(dx: v[0], dy: v[1]))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: v[2], dy: v[3])),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+            return (true, "dragged \(arg)")
         case "slide":
             // A slide-to-confirm control: drag from its left end to its right end.
             guard let element = find(arg, contains: true, in: app, within: timeout) else { return (false, "no \(arg)") }

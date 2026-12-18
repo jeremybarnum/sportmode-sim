@@ -58,7 +58,9 @@ nothing is pushed, and nothing of the aids reaches a device build. The aids for 
 
 An aid that no longer applies to the branch stops `tree.sh` with "the aid needs a version for it".
 
-**Onboard the phone once** (the Simulators keep it), by hand in the Simulator window or with `ui.sh`:
+**Onboard the phone once** (the Simulators keep it): `RIG=<rig> ./tests/onboard.sh` does every step below on a
+phone that has never run Loop (after `sim.sh start -fresh`, `sim.sh install`, `sim.sh launch phone`), about 5
+minutes; or by hand in the Simulator window or with `ui.sh`:
 - On Welcome, hold the Loop logo for 3 s (2 s is not enough; `ui.sh phone pressxy 201 337 3.5`):
   setup is skipped with example settings. At the first tap after that, allow Health access ("Turn On
   All", Allow), and close "Turn On Alarms": a Simulator app cannot have critical alerts, so it comes up
@@ -200,6 +202,14 @@ its own handle on the base between loans): the Go simulator keeps it as `periphe
 `build/run-<rig>/pod-state.toml`, the Swift one as `medtrumMacSim.peripheralID` in its state file
 (PlistBuddy). Start with `-fresh-pod` and set up the new patch. Pod-only tests (T24, T27, T31, T34, T35)
 fail on a Medtrum rig.
+
+## A Dexcom G6 rig
+
+A rig whose `.sims-<rig>` sets `G6_SIM=<path>/g6-sim` (built from `jeremybarnum/g6-sim`: `go build -o g6-sim .`)
+runs a simulated G6 transmitter beside the G7, on `impossible-g6.sock` with its API on port 8086+10n. A fresh
+start makes transmitter `8G1234` (`G6_ID` for another); readings come as often as the G7's. In the phone's CGM setup:
+Dexcom G6 / ONE, that id. `sim.sh glucose <mg/dL>` sets both sensors; `sim.sh log g6` shows its log. The apps
+need a build where CGMBLEKit's made-up Simulator readings are off (CGMBLEKit `devport/g6`).
 
 ## Two rigs at once
 

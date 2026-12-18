@@ -134,7 +134,7 @@ build_medtrum() {
 	"$out/unified-pump-simulator/Tools/MedtrumSim/build.sh" "$out/medtrum-mac-sim" >/dev/null && echo "built medtrum-mac-sim"
 }
 
-# A pair of its own, so nothing else erases the onboarding. The newest iPhone and Apple Watch
+# A pair of its own, so nothing else erases the onboarding. The newest iPhone (not a foldable) and Apple Watch
 # device types and runtimes installed, unless PHONE_TYPE, WATCH_TYPE, PHONE_RUNTIME, WATCH_RUNTIME say.
 sims() {
 	if [ -n "${SIMS_PHONE:-}" ]; then echo "already made: phone $SIMS_PHONE, watch $SIMS_WATCH (.sims)"; return; fi
@@ -142,8 +142,14 @@ sims() {
 	# run newest-first).
 	runtime() { xcrun simctl list runtimes -j | python3 -c "import json,sys; v=[r for r in json.load(sys.stdin)['runtimes'] if r['platform']=='$1' and r.get('isAvailable',True)]; print(v[-1]['identifier'])"; }
 	model() { xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[r for r in json.load(sys.stdin)['runtimes'] if r['identifier']=='$1'][0]; print([t['identifier'] for t in r['supportedDeviceTypes'] if '$2' in t['identifier']][0])"; }
-	pr=${PHONE_RUNTIME:-$(runtime iOS)}; wr=${WATCH_RUNTIME:-$(runtime watchOS)}
-	pt=${PHONE_TYPE:-$(model "$pr" iPhone)}; wt=${WATCH_TYPE:-$(model "$wr" Apple-Watch)}
+	# The phone: the newest runtime with an iPhone that is not a foldable (iPhone Duo), whose two
+	# screens and hinge move the alert the tests close by position; iOS 27.1 offers only the Duo.
+	phone() { xcrun simctl list runtimes -j | python3 -c "import json,sys
+for r in reversed(json.load(sys.stdin)['runtimes']):
+    t=[t['identifier'] for t in r['supportedDeviceTypes'] if 'iPhone' in t['identifier'] and 'Duo' not in t['identifier']]
+    if r['platform']=='iOS' and r.get('isAvailable',True) and t and '$1' in ('', r['identifier']): print(r['identifier'], t[0]); break"; }
+	set -- $(phone "${PHONE_RUNTIME:-}"); pr=$1; wr=${WATCH_RUNTIME:-$(runtime watchOS)}
+	pt=${PHONE_TYPE:-$2}; wt=${WATCH_TYPE:-$(model "$wr" Apple-Watch)}
 	p=$(xcrun simctl create "Sport Mode Phone${RIG:+ ($RIG)}" "$pt" "$pr")
 	w=$(xcrun simctl create "Sport Mode Watch${RIG:+ ($RIG)}" "$wt" "$wr")
 	xcrun simctl pair "$w" "$p" >/dev/null
@@ -156,10 +162,10 @@ sims() {
 
 # Whether this slot's copy of a simulator or the mux runs: each is told by its API port.
 started() {
-	case "$1" in pod-sim) api=$POD_API ;; g7-sim) api=$G7_API ;; impossible-mux) api=$MUX_API ;; esac
+	case "$1" in pod-sim) api=$POD_API ;; g7-sim) api=$G7_API ;; g6-sim) api=$G6_API ;; impossible-mux) api=$MUX_API ;; esac
 	pgrep -f "$(binary $1) .*-api $api( |\$)" >/dev/null 2>&1
 }
-binary() { case "$1" in pod-sim) echo "$POD_SIM" ;; *) echo "$out/$1" ;; esac; }
+binary() { case "$1" in pod-sim) echo "$POD_SIM" ;; g6-sim) echo "$G6_SIM" ;; *) echo "$out/$1" ;; esac; }
 active_file=$out/active-rig; [ "$SLOT" = 0 ] || active_file=$out/active-rig-$SLOT
 
 # Whether the slot's ports are free of simulators this checkout did not start: another checkout's rig
@@ -176,7 +182,7 @@ slot_free() {
 
 # A simulator's earlier log is kept beside the new one when it starts, the five newest of each, so a
 # run's evidence survives the next start.
-keep_log() { # pod|g7|mux
+keep_log() { # pod|g7|g6|mux
 	[ -s "$run/$1.log" ] || return 0
 	mv "$run/$1.log" "$run/$1-$(date +%Y%m%d-%H%M%S).log"
 	ls -t "$run/$1"-2*.log 2>/dev/null | tail -n +6 | while read -r f; do rm -f "$f"; done
@@ -218,22 +224,30 @@ start() {
 	# The mux refuses the socket if another provider (ImpossiBLE's menu bar app?) holds it; its log says.
 	# A radio takes time to bring a link up; at once, an app that launches beside its pod connects
 	# before it has finished starting.
-	started impossible-mux || { keep_log mux; nohup "$out/impossible-mux" -api $MUX_API -socket $APP_SOCK -connect-delay "${CONNECT_DELAY:-1500ms}" $G7_SOCK $POD_SOCK >"$run/mux.log" 2>&1 & }
+	# A G6 rig (G6_SIM in its .sims): the transmitter beside the G7, a reading as often as the G7's.
+	g6sock=
+	if [ -n "${G6_SIM:-}" ]; then
+		g6sock=$G6_SOCK
+		started g6-sim || { keep_log g6; nohup "$G6_SIM" -socket $G6_SOCK -api $G6_API -state "$run/g6state.bin" \
+			-interval "$((300 / ${scale:-1}))s" ${fresh:+-fresh -id ${G6_ID:-8G1234}} >"$run/g6.log" 2>&1 & }
+		sleep 1
+	fi
+	started impossible-mux || { keep_log mux; nohup "$out/impossible-mux" -api $MUX_API -socket $APP_SOCK -connect-delay "${CONNECT_DELAY:-1500ms}" $G7_SOCK $POD_SOCK $g6sock >"$run/mux.log" 2>&1 & }
 	sleep 1
 	status
 	started impossible-mux || { tail -2 "$run/mux.log"; exit 1; }
 }
 
 stop() {
-	for p in impossible-mux pod-sim g7-sim; do
-		case "$p" in pod-sim) api=$POD_API ;; g7-sim) api=$G7_API ;; impossible-mux) api=$MUX_API ;; esac
+	for p in impossible-mux pod-sim g7-sim ${G6_SIM:+g6-sim}; do
+		case "$p" in pod-sim) api=$POD_API ;; g7-sim) api=$G7_API ;; g6-sim) api=$G6_API ;; impossible-mux) api=$MUX_API ;; esac
 		pkill -f "$(binary $p) .*-api $api( |\$)" 2>/dev/null && echo "stopped $p" || true
 	done
-	rm -f $APP_SOCK $POD_SOCK $G7_SOCK
+	rm -f $APP_SOCK $POD_SOCK $G7_SOCK $G6_SOCK
 }
 
 status() {
-	for p in pod-sim g7-sim impossible-mux; do started $p && echo "$p: running" || echo "$p: stopped"; done
+	for p in pod-sim g7-sim ${G6_SIM:+g6-sim} impossible-mux; do started $p && echo "$p: running" || echo "$p: stopped"; done
 	curl -s -m 3 "localhost${POD_API}/status" | head -c 300; echo
 	curl -s -m 3 "localhost${G7_API}/status" | head -c 300; echo
 }
@@ -406,8 +420,9 @@ logof() {
 	phone | watch) tail -n "${2:-40}" "$(applog "$1")" ;;
 	pod) tail -n "${2:-40}" "$run/pod.log" ;;
 	g7) tail -n "${2:-40}" "$run/g7.log" ;;
+	g6) tail -n "${2:-40}" "$run/g6.log" ;;
 	mux) tail -n "${2:-40}" "$run/mux.log" ;;
-	*) echo "log phone|watch|pod|g7|mux [lines]" >&2; exit 2 ;;
+	*) echo "log phone|watch|pod|g7|g6|mux [lines]" >&2; exit 2 ;;
 	esac
 }
 
@@ -451,7 +466,9 @@ glucose)
 	[0-9]*) body="{\"kind\":\"fixed\",\"value\":$2}" ;;
 	*) echo "glucose <mg/dL>|walk <mg/dL>|sine <mg/dL> <amplitude>" >&2; exit 2 ;;
 	esac
-	curl -s -m 3 -X POST "localhost${G7_API}/glucose" -d "$body" >/dev/null && echo "glucose: $body" ;;
+	curl -s -m 3 -X POST "localhost${G7_API}/glucose" -d "$body" >/dev/null && echo "glucose: $body"
+	# A G6 rig's transmitter takes a fixed value.
+	[ -n "${G6_SIM:-}" ] && [ "${2#[0-9]}" != "$2" ] && curl -s -m 3 -X POST "localhost${G6_API}/glucose?value=$2" ;;
 bond)
 	# The sensor's display types: the phone 2, the watch 3.
 	case "${3:-}" in phone) type=2 ;; watch) type=3 ;; *) type= ;; esac
