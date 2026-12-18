@@ -18,6 +18,7 @@ PUMP_STOP_WORDS=${PUMP_STOP_WORDS:-StopDelivery}                                
 DRIVER_OTHER_CONTROLLER=${DRIVER_OTHER_CONTROLLER:-another controller has used th} # the driver's own line, in the system log
 PHONE_TOTAL_WAIT=${PHONE_TOTAL_WAIT:-300}       # seconds until the phone has read the pump's total again
 TAKEBACK_TEMP_END=${TAKEBACK_TEMP_END:-8}       # seconds from the Take Back tap to the watch's temp ended
+TAKEBACK_DURING_WATCH_BOLUS=${TAKEBACK_DURING_WATCH_BOLUS:-take-back refused: the pod is giving the watch.s bolus} # the phone's refusal
 TAKEBACK_REACH=5                                # the control document: a take-back reaches the pod in 5 s, else refuses
 # What differs between lines (another line's lib.sh sets these before sourcing this one): the phone
 # cell that opens the take-back sheet, and the watch line that says the pod has a manual bolus.

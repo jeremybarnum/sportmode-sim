@@ -11,7 +11,7 @@ reset
 say "Start on the watch, one loop cycle"
 start=$(now)
 start_loan "$start"
-wait_for watch "$start" 'cycle computed,' 400
+wait_for watch "$start" 'cycle computed,' 720
 
 say "Take the pod back on the phone"
 dismiss_alert

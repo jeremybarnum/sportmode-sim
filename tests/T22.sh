@@ -119,7 +119,7 @@ else fail "(b2) the End came before the pod accepted the bolus (End ${tend:-not 
 expect watch "$te" 'hand-back refused at the tap: a bolus is being given, ending when the pod has it' "(b2) End refused while the bolus was sent but not yet accepted"
 expect_none_between watch "$te" "$c" 'hand-back requested' "(b2) no hand-back started"
 expect_none_between phone "$te" "$c" 'offer RX' "(b2) no hand-back offer reached the phone"
-expect phone "$tb" 'take-back refused: the pod is giving the watch.s bolus' "(c) Take Back refused while the watch's bolus is being given"
+expect phone "$tb" "$TAKEBACK_DURING_WATCH_BOLUS" "(c) Take Back refused while the watch's bolus is being given"
 expect_none_between watch "$tb" "$tb2" 'phone took the pod back' "(c) the loan continued during the bolus (no phone took the pod back)"
 expect watch "$tb2" 'phone took the pod back' "(c) the Take Back after the bolus took the pod"
 expect watch "$td" 'bolus of .* refused: an End is waiting' "(b3) the bolus asked for while the End waited was refused"
