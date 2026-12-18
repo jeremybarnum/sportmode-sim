@@ -32,7 +32,7 @@ wait_for phone "$tb" 'estimate booked' 60
 say "The phone's next reading"
 r=$(now)
 wait_reading "$r" 400
-wait_for phone "$r" 'this phone.s insulin check' 300
+wait_for phone "$r" 'this phone.s insulin check' $PHONE_TOTAL_WAIT
 
 say "Watch back on: its records come home"
 on=$(now)

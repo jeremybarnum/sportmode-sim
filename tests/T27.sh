@@ -58,12 +58,12 @@ expect watch "$a" 'temp basal cancelled at takeover' "(a) the cancel at the take
 expect_none_between watch "$a" "$took" '\[dose\] enacting (automatic bolus|temp [0-9.]+ U/hr for [1-9])' "(a) no dose at the takeover but the cancel"
 expect_between watch "$took" "$ea" '\[dose\] enacting|no command needed' "(a) the first cycle decides at the next reading"
 [ -n "$first" ] && [ "$first" \> "$took" ] && pass "(a) the first cycle came after the takeover's cancel" "cancel by $took, first cycle $first" || fail "(a) the first cycle came after the takeover's cancel" "cancel by $took, first cycle ${first:-never}"
-l=$(pod_lines "$low" 'PROGRAM_INSULIN|TEMP_BASAL|SET_INSULIN' | head -1)
+l=$(pod_lines "$low" "$PUMP_PROGRAM_WORDS" | head -1)
 [ -n "$l" ] && pass "(b) the phone programmed the pod while glucose was low" "$l" || fail "(b) the phone programmed the pod while glucose was low" "no program command after $low"
 expect watch "$b" 'offline loan [0-9]+ active' "(b) the watch took the pod offline"
 expect watch "$b" 'temp basal cancelled at takeover' "(b) the cancel at the offline takeover"
-l=$(pod_lines "$b" 'StopDelivery' | head -1)
-[ -n "$l" ] && pass "(b) the pod received the cancel" "$l" || fail "(b) the pod received the cancel" "no StopDelivery after $b"
+l=$(pod_lines "$b" "$PUMP_STOP_WORDS" | head -1)
+[ -n "$l" ] && pass "(b) the pod received the cancel" "$l" || fail "(b) the pod received the cancel" "no stop after $b"
 expect_none_between watch "$b" "$tb" '\[dose\] enacting (automatic bolus|temp [0-9.]+ U/hr for [1-9])' "(b) no dose at the offline takeover but the cancel"
 expect_between watch "$tb" "$eb" '\[dose\] enacting temp 0\.00' "(b) the watch's first cycle set its own low temp"
 verdict

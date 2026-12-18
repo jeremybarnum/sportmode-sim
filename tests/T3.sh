@@ -22,10 +22,10 @@ wait_for phone "$tap" 'temp cancelled' 60
 wait_for watch "$tap" 'loan closed' 120
 
 say "Checks"
-expect_within phone "$tap" 'take-back: pod link up' 5 "phone reached the pod"
+expect_reported_within phone "$tap" 'take-back: pod link up' $TAKEBACK_REACH "phone reached the pod"
 expect phone "$tap" 'telling the watch to stop' "phone told the watch to stop"
 expect_clean phone "$tap" 'take-back check: delivered' "phone's check of the pod's total"
-expect_within phone "$tap" 'temp cancelled' 8 "watch's temp ended"
+expect_within phone "$tap" 'temp cancelled' $TAKEBACK_TEMP_END "watch's temp ended"
 expect watch "$tap" 'phone took the pod back' "watch stood aside"
 expect watch "$tap" 'loan closed' "watch closed the loan"
 verdict

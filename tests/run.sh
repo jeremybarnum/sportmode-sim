@@ -31,6 +31,12 @@ quick|fast) shift; set -- T1 T5 T13 "$@" ;;
 safety) shift; set -- T4 T7 T16 T17 T19 T22 T23 T27 T28 T30 T31 T32 T33 "$@" ;;
 validation) shift; set -- T3 T6 T8 T10 T11 T18 T25 T26 T29 "$@" ;;
 esac
+# A test that cannot apply to the rig's pump (tests/devices/<pump>.sh, named by PUMP= in the rig's .sims) is
+# listed with the reason and not run; FORCE=1 runs it anyway.
+skips=$dir/not-run.txt; : >"$skips"
+not_run() { printf '%s\t%s\n' "$1" "$2" >>"$skips"; }
+PUMP=$(sed -n 's/^PUMP=//p' "$here/../.sims${RIG:+-$RIG}" 2>/dev/null | tail -1)
+. "$here/devices/${PUMP:=omnipod-dash}.sh"
 # Each test's own stretch of the apps' and the simulators' logs is kept with its result, in <test>/: the
 # apps' logs roll over and a start replaces the simulators', so a failure's evidence would not last.
 sims=$here/../build/run${RIG:+-$RIG}
@@ -49,6 +55,11 @@ keep_logs() { # test since offsets(pod g7 mux g6)
 	done
 }
 for t in "$@"; do
+	why=$(awk -F '\t' -v t="$t" '$1 == t { print $2 }' "$skips")
+	if [ -n "$why" ] && [ "${FORCE:-0}" != 1 ]; then
+		printf '%s  %s NOT RUN on %s: %s\n' "$(date +%T)" "$t" "$PUMP" "$why" | tee -a "$dir/summary.txt"
+		continue
+	fi
 	since=$(date +%T); offsets="$(size pod) $(size g7) $(size mux) $(size g6)"
 	printf '%s  %s ...\n' "$since" "$t"
 	if "$tests/$t.sh" >"$dir/$t.log" 2>&1; then r=PASS; else r=FAIL; fi

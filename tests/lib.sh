@@ -7,6 +7,18 @@ root=${SPORTMODE_SIM:-$(cd "$(dirname "$0")/.." && pwd)}
 SIM=$root/sim.sh
 UI=$root/ui.sh
 BAND=0.20      # an insulin check's residual counts as clean within ±BAND U
+# What differs between pumps: the rig's pump (PUMP= in its .sims file, the Omnipod DASH by default) names a
+# file in tests/devices that lists the tests that cannot apply to it, with the reason (tests/run.sh skips
+# them), the words its emulator logs, and the waits and limits it needs, each with what it was measured from.
+not_run() { :; }
+PUMP=$(sed -n 's/^PUMP=//p' "$root/.sims${RIG:+-$RIG}" 2>/dev/null | tail -1)
+. "$root/tests/devices/${PUMP:=omnipod-dash}.sh"
+PUMP_PROGRAM_WORDS=${PUMP_PROGRAM_WORDS:-PROGRAM_INSULIN|TEMP_BASAL|SET_INSULIN}   # a command that doses, in the emulator's log
+PUMP_STOP_WORDS=${PUMP_STOP_WORDS:-StopDelivery}                                  # a command that stops a temp
+DRIVER_OTHER_CONTROLLER=${DRIVER_OTHER_CONTROLLER:-another controller has used th} # the driver's own line, in the system log
+PHONE_TOTAL_WAIT=${PHONE_TOTAL_WAIT:-300}       # seconds until the phone has read the pump's total again
+TAKEBACK_TEMP_END=${TAKEBACK_TEMP_END:-8}       # seconds from the Take Back tap to the watch's temp ended
+TAKEBACK_REACH=5                                # the control document: a take-back reaches the pod in 5 s, else refuses
 # What differs between lines (another line's lib.sh sets these before sourcing this one): the phone
 # cell that opens the take-back sheet, and the watch line that says the pod has a manual bolus.
 TAKE_BACK_CELL=${TAKE_BACK_CELL:-Sport Mode}
@@ -155,6 +167,16 @@ seconds_to() { # side since regex
 	l=$(lines "$1" "$2" "$3" | head -1)
 	[ -n "$l" ] || return 1
 	echo "$2 ${l%% *}" | awk '{ split($1, a, ":"); split($2, b, ":"); printf "%.1f", (b[1]*3600 + b[2]*60 + b[3]) - (a[1]*3600 + a[2]*60 + a[3]) }'
+}
+
+# Within a limit, as the app measured it: the first line matching regex says "after <s> s", at most limit.
+expect_reported_within() { # side since regex limit what
+	local l s
+	l=$(lines "$1" "$2" "$3" | head -1)
+	s=$(echo "$l" | sed -n 's/.* after \([0-9.]*\) s.*/\1/p')
+	[ -n "$s" ] || { fail "$5" "no $1 line /$3/ with a time"; return; }
+	if awk -v s="$s" -v l="$4" 'BEGIN { exit !(s <= l) }'; then pass "$5 (${s} s)" "$l"
+	else fail "$5 (${s} s, limit $4 s)" "$l"; fi
 }
 
 # Within a limit: the first line matching regex came at most limit seconds after a time.

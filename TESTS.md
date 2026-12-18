@@ -9,6 +9,14 @@ Situations: **phone away** = `sim.sh phone away` (the phone out of reach of the 
 sensor), **watch off** = `sim.sh watch off` (the watch shut down; `watch on` boots it and opens the app),
 **pod away** = `sim.sh pod away`. Sensor readings come every 5 minutes; `sim.sh log g7 3` shows the last.
 
+**Other pumps.** A rig names its pump with `PUMP=<name>` in its `.sims-<rig>` file (the Omnipod DASH when
+absent). `tests/devices/<name>.sh` then sets what differs for that pump: the tests that cannot apply to it, each
+with its reason, which `tests/run.sh` lists in the summary as NOT RUN instead of running (`FORCE=1` runs them);
+the words its emulator logs for a dosing command and a stop; and the waits and limits it needs, each with the times
+they were measured from. The reasons rest on the table "How each device keeps two controllers apart" in the device
+checklist (loop-notes, `reference/SPORT_MODE_DEVICE_CHECKLIST.md`). A limit that is the control document's own
+(a take-back reaches the pod in 5 s, else refuses) is checked against the app's own measure, not the time from a tap.
+
 | Test | What it proves | Tier | Mechanisms | Simulator |
 |---|---|---|---|---|
 | T1 | Ordinary loan, ended on the watch: takeover, hand-back, insulin check clean, the watch's temp ended | fast | Start (grant), End, records, the watch reading the sensor | Runs |
