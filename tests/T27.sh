@@ -33,7 +33,13 @@ wait_for watch "$ea" 'loan closed' 180
 
 say "(b) Glucose low until the phone sets a low temp; phone away; offline Start"
 low=$(now)
-hold 70 2
+sim glucose 70
+# Until the phone's first cycle after the loan has programmed the pod: the phone loops at most every
+# 4.2 minutes on its own sensor's readings, so two readings were enough only when that came early.
+for i in 1 2 3 4 5 6; do
+	t=$(now); wait_reading "$t" 330
+	[ -n "$(pod_lines "$low" "$PUMP_PROGRAM_WORDS" | head -1)" ] && break
+done
 sim phone away
 sleep 5
 b=$(now)

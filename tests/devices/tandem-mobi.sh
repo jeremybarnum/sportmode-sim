@@ -7,7 +7,6 @@ not_run T31 "the Omnipod's session count, saved late; the Mobi has none"
 not_run T34 "a pod fault ended by Deactivate Pod; a Mobi has no pod to deactivate. A Mobi malfunction during a loan needs a test of its own"
 not_run T35 "follows T34's deactivated pod"
 not_run T19 "the phone tells that the watch bolused only from the pump's BolusPermissionChange records, which faketandem does not write"
-not_run T33 "a take-back that only cancels the watch's temp leaves nothing the watch can tell from the Mobi's history: a design decision, open"
 
 # What reached the pump, in faketandem's log.
 PUMP_PROGRAM_WORDS='Handling (SetTempRateRequest|InitiateBolusRequest)'

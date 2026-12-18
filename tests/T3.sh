@@ -25,7 +25,9 @@ say "Checks"
 expect_reported_within phone "$tap" 'take-back: pod link up' $TAKEBACK_REACH "phone reached the pod"
 expect phone "$tap" 'telling the watch to stop' "phone told the watch to stop"
 expect_clean phone "$tap" 'take-back check: delivered' "phone's check of the pod's total"
-expect_within phone "$tap" 'temp cancelled' $TAKEBACK_TEMP_END "watch's temp ended"
+# From the phone's own start of the take-back: the tap's own delay is the UI driver's, not the app's.
+reach=$(lines phone "$tap" 'take-back: reaching for the pod' | head -1 | cut -d' ' -f1)
+expect_within phone "${reach:-$tap}" 'temp cancelled' $TAKEBACK_TEMP_END "watch's temp ended"
 expect watch "$tap" 'phone took the pod back' "watch stood aside"
 expect watch "$tap" 'loan closed' "watch closed the loan"
 verdict
