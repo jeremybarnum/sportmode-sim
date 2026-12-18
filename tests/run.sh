@@ -35,12 +35,13 @@ esac
 # apps' logs roll over and a start replaces the simulators', so a failure's evidence would not last.
 sims=$here/../build/run${RIG:+-$RIG}
 size() { wc -c <"$sims/$1.log" 2>/dev/null | tr -d ' ' || echo 0; }
-keep_logs() { # test since offsets(pod g7 mux)
+keep_logs() { # test since offsets(pod g7 mux g6)
 	local t=$1 since=$2 o
 	mkdir -p "$dir/$t"
 	for side in phone watch; do "$here/../sim.sh" since "$side" "$since" >"$dir/$t/$side.log" 2>/dev/null || true; done
 	shift 2
-	for sim in pod g7 mux; do
+	for sim in pod g7 mux g6; do
+		[ -f "$sims/$sim.log" ] || { shift; continue; }
 		# A log replaced during the test (a restart) is kept whole.
 		o=$1; shift
 		[ "$(size $sim)" -ge "$o" ] 2>/dev/null || o=0
@@ -48,7 +49,7 @@ keep_logs() { # test since offsets(pod g7 mux)
 	done
 }
 for t in "$@"; do
-	since=$(date +%T); offsets="$(size pod) $(size g7) $(size mux)"
+	since=$(date +%T); offsets="$(size pod) $(size g7) $(size mux) $(size g6)"
 	printf '%s  %s ...\n' "$since" "$t"
 	if "$tests/$t.sh" >"$dir/$t.log" 2>&1; then r=PASS; else r=FAIL; fi
 	keep_logs "$t" "$since" $offsets

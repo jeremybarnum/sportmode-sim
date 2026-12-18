@@ -229,7 +229,7 @@ start() {
 	if [ -n "${G6_SIM:-}" ]; then
 		g6sock=$G6_SOCK
 		started g6-sim || { keep_log g6; nohup "$G6_SIM" -socket $G6_SOCK -api $G6_API -state "$run/g6state.bin" \
-			-interval "$((300 / ${scale:-1}))s" ${fresh:+-fresh -id ${G6_ID:-8G1234}} >"$run/g6.log" 2>&1 & }
+			-interval "$((300 / ${scale:-1}))s" -id "${G6_ID:-8G1234}" ${fresh:+-fresh} >"$run/g6.log" 2>&1 & }
 		sleep 1
 	fi
 	started impossible-mux || { keep_log mux; nohup "$out/impossible-mux" -api $MUX_API -socket $APP_SOCK -connect-delay "${CONNECT_DELAY:-1500ms}" $G7_SOCK $POD_SOCK $g6sock >"$run/mux.log" 2>&1 & }

@@ -205,11 +205,13 @@ sc() { awk -v s="$1" -v n="$SCALE" 'BEGIN { printf "%d", s / n }'; }
 # Wait for the sensor simulator's next reading(s) after a time (a reading paces both apps' loops).
 # The sensor's log runs for the sensor simulator's life, days, with times of day only: read from
 # where it stood when the test began, or a line from an earlier day passes for a new one.
-G7_FROM=$(($(wc -l <"$RUN/g7.log" 2>/dev/null || echo 0) + 1))
+# The sensor the apps read: the G6 in a rig that has one, else the G7.
+SENSOR_LOG=$RUN/g7.log; grep -q '^G6_SIM=' "$root/.sims${RIG:+-$RIG}" 2>/dev/null && SENSOR_LOG=$RUN/g6.log
+G7_FROM=$(($(wc -l <"$SENSOR_LOG" 2>/dev/null || echo 0) + 1))
 g7_readings() { # since
 	# A sensor simulator restarted since (a reset can) began a new log: read it all.
-	[ "$(wc -l <"$RUN/g7.log")" -lt "$((G7_FROM - 1))" ] && G7_FROM=1
-	tail -n +"$G7_FROM" "$RUN/g7.log" | awk -v t="$1" '$1 > t && /reading [0-9]+:/'
+	[ "$(wc -l <"$SENSOR_LOG")" -lt "$((G7_FROM - 1))" ] && G7_FROM=1
+	tail -n +"$G7_FROM" "$SENSOR_LOG" | awk -v t="$1" '$1 > t && /reading [0-9]+:/'
 }
 wait_reading() { # since seconds [count]
 	local _end _n
