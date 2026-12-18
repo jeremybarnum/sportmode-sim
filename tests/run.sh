@@ -34,7 +34,7 @@ esac
 # Each test's own stretch of the apps' and the simulators' logs is kept with its result, in <test>/: the
 # apps' logs roll over and a start replaces the simulators', so a failure's evidence would not last.
 sims=$here/../build/run${RIG:+-$RIG}
-size() { wc -c <"$sims/$1.log" 2>/dev/null | tr -d ' ' || echo 0; }
+size() { wc -c 2>/dev/null <"$sims/$1.log" | tr -d ' ' || echo 0; }
 keep_logs() { # test since offsets(pod g7 mux g6)
 	local t=$1 since=$2 o
 	mkdir -p "$dir/$t"
