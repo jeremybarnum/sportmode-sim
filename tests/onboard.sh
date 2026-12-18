@@ -4,7 +4,7 @@
 # app launched and Read on Apple Watch on. Run after `sim.sh start -fresh`, `sim.sh install` and
 # `sim.sh launch phone`, on a phone that has never run Loop (`simctl erase`, or a new pair).
 #
-#   RIG=<rig> ./tests/onboard.sh [g7|none] [omnipod|dana|none]     the CGM and the pump to add; none leaves it to the
+#   RIG=<rig> ./tests/onboard.sh [g7|none] [omnipod|dana|tandem|none]     the CGM and the pump to add; none leaves it to the
 #                                                              caller
 #
 # Positions are an iPhone of 402 x 874 points (sim.sh sims makes one); labels where the element
@@ -29,6 +29,17 @@ centre() {
 		| awk '{printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2}'
 }
 shows() { tree | grep -q "label: '$1'"; }
+# A second Health sheet can come up at a later tap (12-18: at CGM Status, on fresh pairs): answer it
+# as the first, and close the alarms banner it brings back.
+health_again() {
+	sleep 2
+	shows "Health Access" || return 0
+	ui tap Continue; sleep 2
+	ui tap "Past 30 Days and Future Data"; sleep 1
+	ui tap Allow; sleep 3
+	shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
+	shows "Health Access" || ui tap "CGM Status"
+}
 
 step "skip setup (long press on the logo)"
 ui wait 20 "Welcome to Loop"
@@ -59,6 +70,7 @@ shows Cancel && ui tap Cancel || true
 if [ "$cgm" = g7 ]; then
 	step "CGM: Dexcom G7, code 4321, no Share"
 	ui tap "CGM Status"
+	health_again
 	ui tap "Dexcom G7 / ONE+"
 	ui tap "Pair Sensor"
 	ui "tap~" "Sensor Is On"
@@ -83,6 +95,30 @@ ui wait 30 VJX00016FI
 set -- $(tree | grep -m1 "StaticText.*label: 'VJX00016FI'" | sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/')
 ui tapxy $(awk -v x="$1" -v w="$3" 'BEGIN{printf "%d", x + w / 2}') $(awk -v y="$2" -v h="$4" 'BEGIN{printf "%d", y + h / 2}')
 ui wait 60 "Setup Complete"
+ui tap Finish
+sleep 3
+fi
+if [ "$pump" = tandem ]; then
+step "pump: Tandem Mobi, Novolog; paired with the rig's faketandem (its default PIN)"
+pairing() { curl -s -m 3 -X POST "http://127.0.0.1${POD_API}/api/bluetooth/pairingstate" -d "{\"pairingState\":\"$1\"}" >/dev/null; }
+pairing PairStep1
+ui tap "Pump Status"
+ui tap "Tandem Mobi"
+ui tap Continue
+ui tap Novolog
+ui tap Continue          # insulin type
+ui tap Continue          # sound settings
+ui wait 30 "Found device Tandem Mobi 123"
+pairing PairStep2        # the pump's T button pressed twice
+ui wait 30 "Enter device PIN"
+ui tap PIN
+ui type 123456
+ui tap Pair
+ui wait 120 "Do Not Load"
+ui tap "Do Not Load"
+ui wait 10 OK
+ui tap OK
+ui wait 30 "Setup Complete"
 ui tap Finish
 sleep 3
 fi
