@@ -467,8 +467,8 @@ glucose)
 	*) echo "glucose <mg/dL>|walk <mg/dL>|sine <mg/dL> <amplitude>" >&2; exit 2 ;;
 	esac
 	curl -s -m 3 -X POST "localhost${G7_API}/glucose" -d "$body" >/dev/null && echo "glucose: $body"
-	# A G6 rig's transmitter takes a fixed value.
-	[ -n "${G6_SIM:-}" ] && [ "${2#[0-9]}" != "$2" ] && curl -s -m 3 -X POST "localhost${G6_API}/glucose?value=$2" ;;
+	# A G6 rig's transmitter takes a fixed value; a walk or a sine leaves it where it is.
+	if [ -n "${G6_SIM:-}" ] && [ "${2#[0-9]}" != "$2" ]; then curl -s -m 3 -X POST "localhost${G6_API}/glucose?value=$2"; fi ;;
 bond)
 	# The sensor's display types: the phone 2, the watch 3.
 	case "${3:-}" in phone) type=2 ;; watch) type=3 ;; *) type= ;; esac
