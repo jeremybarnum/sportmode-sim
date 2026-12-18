@@ -4,7 +4,8 @@
 # app launched and Read on Apple Watch on. Run after `sim.sh start -fresh`, `sim.sh install` and
 # `sim.sh launch phone`, on a phone that has never run Loop (`simctl erase`, or a new pair).
 #
-#   RIG=<rig> ./tests/onboard.sh [g7|none]     the CGM to add; none leaves it to the caller
+#   RIG=<rig> ./tests/onboard.sh [g7|none] [omnipod|dana|none]     the CGM and the pump to add; none leaves it to the
+#                                                              caller
 #
 # Positions are an iPhone of 402 x 874 points (sim.sh sims makes one); labels where the element
 # tree reaches. Each step says what it did; a step that fails stops the script.
@@ -13,6 +14,7 @@ cd "$(dirname "$0")/.."
 UI=./ui.sh
 SIM=./sim.sh
 cgm=${1:-g7}
+pump=${2:-omnipod}
 
 step() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
 ui() { "$UI" phone "$@" >/dev/null; }
@@ -68,6 +70,23 @@ if [ "$cgm" = g7 ]; then
 	sleep 2
 fi
 
+if [ "$pump" = dana ]; then
+step "pump: Dana-i, Novolog, 12 s/U; paired with the rig's Dana"
+ui tap "Pump Status"
+ui tap "Dana-i/RS"
+ui tap Continue          # Dana-i/i2 (selected)
+ui tap Continue          # how pairing goes
+ui tap Continue          # Novolog (selected)
+ui tap Continue          # 12 sec/U (selected)
+ui wait 30 VJX00016FI
+# A plain button: only its text takes the tap.
+set -- $(tree | grep -m1 "StaticText.*label: 'VJX00016FI'" | sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/')
+ui tapxy $(awk -v x="$1" -v w="$3" 'BEGIN{printf "%d", x + w / 2}') $(awk -v y="$2" -v h="$4" 'BEGIN{printf "%d", y + h / 2}')
+ui wait 60 "Setup Complete"
+ui tap Finish
+sleep 3
+fi
+if [ "$pump" = omnipod ]; then
 step "pump: Omnipod DASH, Novolog"
 ui tap "Pump Status"
 ui tap Omnipod
@@ -92,6 +111,7 @@ ui tap "Cannula inserted successfully. Continue."
 ui tap Yes
 ui tap "Finish Setup"
 sleep 3
+fi
 
 step "Closed Loop on"
 ui tap Settings
