@@ -203,7 +203,8 @@ start() {
 	# divide their own waits by it. Kept with the run so launch agrees with start.
 	# A sensor's reading interval is fixed for its life: at another scale a saved sensor serves no new
 	# readings, so a scale change starts a new one.
-	scale=${TIME_SCALE:-1}; was=$(cat "$run/time-scale" 2>/dev/null || true); echo "$scale" >"$run/time-scale"
+	# Unset, the rig keeps the scale it had: a plain restart had silently dropped a scale-5 rig to 1.
+	was=$(cat "$run/time-scale" 2>/dev/null || true); scale=${TIME_SCALE:-${was:-1}}; echo "$scale" >"$run/time-scale"
 	sensor_age=
 	if [ -n "$was" ] && [ "$was" != "$scale" ] && [ -z "$fresh" ] && ! started g7-sim; then
 		echo "time scale $was → $scale: a new sensor"; fresh=-fresh

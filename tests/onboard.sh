@@ -32,8 +32,10 @@ shows() { tree | grep -q "label: '$1'"; }
 # A second Health sheet can come up at a later tap (12-18: at CGM Status, on fresh pairs): answer it
 # as the first, and close the alarms banner it brings back.
 health_again() {
-	sleep 2
-	shows "Health Access" || return 0
+	# It can take several seconds to come up (12-18: after the tap's own sheet).
+	"$UI" phone wait 8 "Health Access" >/dev/null 2>&1 || return 0
+	# On a reinstall Health already holds the answers, and the sheet only says so (12-18).
+	if ! shows "Select All 6 Topics" && shows OK; then ui tap OK; sleep 2; shows "Health Access" || ui tap "CGM Status"; return 0; fi
 	shows "Select All 6 Topics" && ui tap "Select All 6 Topics"
 	ui swipe up; ui swipe up
 	sleep 1
@@ -44,6 +46,8 @@ health_again() {
 	shows "Health Access" || ui tap "CGM Status"
 }
 
+# FROM=cgm resumes a run that stopped at the CGM step, past setup, notifications and Health.
+if [ "${FROM:-}" != cgm ]; then
 step "skip setup (long press on the logo)"
 ui wait 20 "Welcome to Loop"
 ui pressxy $(centre loopLogo) 3.5
@@ -69,6 +73,7 @@ sleep 3
 shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
 # (A pump tap above may have opened Add Pump behind the Health sheet.)
 shows Cancel && ui tap Cancel || true
+fi
 
 if [ "$cgm" = g7 ]; then
 	step "CGM: Dexcom G7, code 4321, no Share"
