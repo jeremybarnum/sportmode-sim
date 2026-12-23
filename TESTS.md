@@ -53,6 +53,7 @@ checklist (loop-notes, `reference/SPORT_MODE_DEVICE_CHECKLIST.md`). A limit that
 | T34 | A pod fault during a loan, ended from the watch's main screen: the watch raises the pod's alert and shows the pod driver's own Deactivate Pod without a tap (LoopKit's PumpManagerWatchUI); the tap deactivates the pod and the loan ends with no pod | — | a pod fault during a loan, Deactivate Pod on the watch | Runs; uses up the rig's pod |
 | T35 | After the watch deactivates a faulted pod, a second Start is refused (no pod on the phone), and the phone holds its pod driver again: not "Pod on Watch", commands not refused | — | a pod fault during a loan, Start (grant) | Runs; uses up the rig's pod, so it needs a new pod after T34 |
 | T36 | Two loans in one run of the watch app: the second takeover reaches the pump as the first did, and no central is refused for its restore identifier (the stand-in keeps CoreBluetooth's rule: a second central with an identifier is refused while the first lives) | — | Start (grant), End | Runs; passes on Omnipod and on Medtrum 7e3a1c5. Also passes on the earlier Medtrum drivers (1daeefc, e98e79b): the Simulator frees the old driver within seconds, where the watch kept it 8+ min (12-16). Catches a driver whose old central is still alive at the next loan, not what kept it alive on the watch |
+| T37 | A take-back whose missing records arrive after the phone tells the watch to stop and before the phone reads the pod: the insulin check counts them, nothing is booked again as an estimate, and the phone's dose store holds the watch's bolus once. The pod answers `GAP` seconds after the stop (4; on a device 0.2 to 5) | safety | Take Back on the phone, insulin booking | Runs. Fails on the testers' code of 12-17 (Loop f3ac896d8): 0.98 U stored for 0.50 U delivered. Passes with the fix. At `GAP=0` the records come too late to meet the timing, and it says so |
 
 A known limit: the checks compare log times of day without dates, so a test that runs across midnight can count a
 line from after midnight as inside an earlier window (seen 10-27 00:00 in T22's "(a) nothing released" check, whose
@@ -64,7 +65,7 @@ A run picks its tests by what a change touches: the fast tier always, plus the t
 mechanisms the change touches (`tests/run.sh fast T6 T8`). The tiers are run sets of `tests/run.sh`.
 
 - **fast** (`run.sh fast`, also `quick`): T1, T5, T13. An ordinary loan, a take-back, an offline start; catches most breakage.
-- **safety** (`run.sh safety`): T4, T7, T16, T17, T19, T22, T23, T27, T28, T30, T31, T32, T33. A failure could dose wrongly: insulin not counted or
+- **safety** (`run.sh safety`): T4, T7, T16, T17, T19, T22, T23, T27, T28, T30, T31, T32, T33, T37. A failure could dose wrongly: insulin not counted or
   counted twice, or two devices dosing.
 - **validation** (`run.sh validation`): T3, T6, T8, T10, T11, T18, T25, T26, T29. Everything else that runs.
 - **long**: tests that sit through real waits (T16 waits out the watch's overdue report). Timed from a full run.
@@ -73,9 +74,9 @@ mechanisms the change touches (`tests/run.sh fast T6 T8`). The tiers are run set
 |---|---|
 | Start with the phone near (grant, takeover) | T1, T27, T28, and every test that starts a normal loan |
 | End on the watch (hand-back, insulin check) | T1, T18 |
-| Take Back on the phone | T3, T5, T16, T17, T28 |
+| Take Back on the phone | T3, T5, T16, T17, T28, T37 |
 | Nobody takes the pod mid-bolus (or with a command unconfirmed) | T22, T24 |
-| Insulin booking (estimates, records replacing them) | T4, T7, T23 |
+| Insulin booking (estimates, records replacing them) | T4, T7, T23, T37 |
 | Offline Start | T6, T7, T10, T13, T19, T27 |
 | The watch off or restarting, resume | T4, T8, T17, T19, T25 |
 | Records (carbs) | T11 |

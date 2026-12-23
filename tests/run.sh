@@ -28,7 +28,7 @@ mkdir -p "$dir"
 # The tiers are in TESTS.md: fast (quick), safety, validation.
 case "${1:-}" in
 quick|fast) shift; set -- T1 T5 T13 "$@" ;;
-safety) shift; set -- T4 T7 T16 T17 T19 T22 T23 T27 T28 T30 T31 T32 T33 "$@" ;;
+safety) shift; set -- T4 T7 T16 T17 T19 T22 T23 T27 T28 T30 T31 T32 T33 T37 "$@" ;;
 validation) shift; set -- T3 T6 T8 T10 T11 T18 T25 T26 T29 "$@" ;;
 esac
 # A test that cannot apply to the rig's pump (tests/devices/<pump>.sh, named by PUMP= in the rig's .sims) is
