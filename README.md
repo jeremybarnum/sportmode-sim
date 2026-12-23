@@ -127,7 +127,7 @@ both apps up, no loan), does the taps and the situations, waits on the apps' log
 test's pass lines, and ends in PASS or FAIL. `tests/run.sh` runs all of them in a row (or the ones
 named) and keeps each one's output under `build/results/`.
 
-Scripted: T1, T3–T11, T13, T16–T19, T22–T35. T9's six hours are simulated by aging the watch's saved
+Scripted: T1, T3–T11, T13, T16–T19, T22–T37. T9's six hours are simulated by aging the watch's saved
 last pod reading while it is off. T34 and T35 each end with the pod deactivated, and the pod simulator
 then exits: before the next test that needs a pod, `./sim.sh stop`, `TIME_SCALE=5 ./sim.sh start
 -fresh-pod`, launch both apps and pair a new pod on the phone. In a full run T35 follows T34 without a
