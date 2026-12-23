@@ -52,7 +52,7 @@ def match(kind, stored, name):
             print(f"  {what}: stored {len(found)} times"); bad.append(what + f": stored {len(found)} times"); continue
         d = found[0]
         wrong = []
-        if abs((d["units"] or 0) - r["delivered"]) > 0.051: wrong.append(f"stored as {d['units']:.2f} U")
+        if abs((d["units"] or 0) - r["delivered"]) > 0.026: wrong.append(f"stored as {d['units']:.2f} U")
         if kind == "BASAL" and abs(d["end"] - r["until"]) > 5: wrong.append(f"stored until {clock(d['end'])}")
         if d["mutable"]: wrong.append("stored as still running")
         print(f"  {what}: once{', ' + '; '.join(wrong) if wrong else ''}")

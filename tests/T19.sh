@@ -47,7 +47,8 @@ expect watch "$on" 'told the phone this watch holds the pod' "watch asked the ph
 expect watch "$on" 'phone took the pod back|stood aside' "watch stood aside"
 expect_between_none watch "$on" 'resumed loan' 'phone took the pod back|stood aside' 'dosemath|enacting' "no dose before the phone's answer"
 expect phone "$on" 'telling the watch again to stop this closed loan|refus' "the phone refused the revived loan with the stop"
-expect phone "$on" 'estimate retired' "the watch's records came home and retired the phone's estimate"
+if [ "${PUMP_READS_OTHERS_DOSES:-0}" = 1 ]; then expect_none phone "$tap" 'estimate booked' "the phone read the watch's bolus from the pump: no estimate"
+else expect phone "$on" 'estimate retired' "the watch's records came home and retired the phone's estimate"; fi
 expect phone "$on" 'back in control of the pod' "the phone kept the pod"
 expect_none phone "$on" 'standing aside for a loan the watch started' "the phone did not stand aside for the revived loan"
 verdict

@@ -2,14 +2,15 @@
 # H1 — A take-back with the watch gone, on a patch that keeps its own history. The phone has none of the
 # watch's records of a bolus and its temp basals: it reads them from the patch, each once with its time and
 # amount, and books no estimate. The watch comes back with its own records of them: nothing is counted twice.
-# TEMP=1: the glucose is high, so a temp basal of the watch's still runs at the take-back.
+# RUNNING=<minutes>: the watch goes off that long before the take-back, so its last temp basal has delivered
+# something and still runs: the patch has no record of it yet, only its status.
 TEST=H1
 . "$SPORTMODE_SIM/tests/lib.sh"
 set -u
 . "$(dirname "$0")/lib-history.sh"
 
 say "$TEST — the watch's doses read from the patch"
-sim glucose ${GLUCOSE:-125}
+sim glucose "${GLUCOSE:-125}"
 reset
 
 say "Start on the watch, one loop cycle"
@@ -27,6 +28,7 @@ wait_for watch "$away" 'cycle computed,' 700 2
 
 say "Watch off; phone back; Take Back"
 sim watch off
+[ "${RUNNING:-0}" = 0 ] || { say "nobody at the patch for $RUNNING minutes; the watch's last temp basal runs on"; sleep $((RUNNING * 60)); }
 sim phone back
 sleep 5
 tb=$(now)

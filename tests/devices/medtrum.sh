@@ -7,7 +7,10 @@ not_run T27 "the Omnipod's own commands; fails on a Medtrum rig (sim-harness REA
 not_run T31 "the Omnipod's session count, saved late; the Medtrum patch has none"
 not_run T34 "a pod fault ended by Deactivate Pod on the watch; not built for the Medtrum patch"
 not_run T35 "follows T34's deactivated pod"
+not_run T4 "the watch's insulin missing from the books at a take-back: this driver reads it from the patch; tests/medtrum H1 (and H3, a record it cannot read) stand for it"
 
+# The phone reads the other device's doses from the pump, so a take-back with the watch gone books no estimate.
+PUMP_READS_OTHERS_DOSES=1
 # What reached the patch, in the emulator's log.
 PUMP_PROGRAM_WORDS=${PUMP_PROGRAM_WORDS:-'SET_TEMP_BASAL|SET_BOLUS'}
 PUMP_STOP_WORDS=${PUMP_STOP_WORDS:-'CANCEL_TEMP_BASAL'}
