@@ -17,6 +17,13 @@ they were measured from. The reasons rest on the table "How each device keeps tw
 checklist (loop-notes, `reference/SPORT_MODE_DEVICE_CHECKLIST.md`). A limit that is the control document's own
 (a take-back reaches the pod in 5 s, else refuses) is checked against the app's own measure, not the time from a tap.
 
+**Medtrum only: `tests/medtrum`** (`TESTS_DIR=$PWD/tests/medtrum SPORTMODE_SIM=$PWD RIG=<rig> ./tests/run.sh H1 H2 H3`).
+The patch keeps a record of each dose, and the phone reads the watch's from it when it takes the patch back with the
+watch gone. Each compares the phone's dose store with the patch's own records (`doses.py`). H1: a bolus and temp
+basals; `GLUCOSE=230 RUNNING=4` with the phone on Temp Basal Only leaves a delivering temp running at the take-back.
+H2: the watch goes off in the middle of its bolus. H3: the bolus's record cannot be read (`FAULT=badCrc`, `emptySlot`,
+`otherPatchId` or `truncated`). They need medtrum-mac-sim with `/records` (unified-pump-simulator `devport/medtrum-record-faults`).
+
 | Test | What it proves | Tier | Mechanisms | Simulator |
 |---|---|---|---|---|
 | T1 | Ordinary loan, ended on the watch: takeover, hand-back, insulin check clean, the watch's temp ended | fast | Start (grant), End, records, the watch reading the sensor | Runs |
