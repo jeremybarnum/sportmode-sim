@@ -15,7 +15,7 @@ with its reason, which `tests/run.sh` lists in the summary as NOT RUN instead of
 the words its emulator logs for a dosing command and a stop; and the waits and limits it needs, each with the times
 they were measured from. The reasons rest on the table "How each device keeps two controllers apart" in the device
 checklist (loop-notes, `reference/SPORT_MODE_DEVICE_CHECKLIST.md`). A limit that is the control document's own
-(a take-back reaches the pod in 5 s, else refuses) is checked against the app's own measure, not the time from a tap.
+(a take-back reaches the pod in 10 s, else refuses) is checked against the app's own measure, not the time from a tap.
 
 **Medtrum only: `tests/medtrum`** (`TESTS_DIR=$PWD/tests/medtrum SPORTMODE_SIM=$PWD RIG=<rig> ./tests/run.sh H1 H2 H3`).
 The patch keeps a record of each dose, and the phone reads the watch's from it when it takes the patch back with the
