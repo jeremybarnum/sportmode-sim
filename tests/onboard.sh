@@ -4,7 +4,7 @@
 # app launched and Read on Apple Watch on. Run after `sim.sh start -fresh`, `sim.sh install` and
 # `sim.sh launch phone`, on a phone that has never run Loop (`simctl erase`, or a new pair).
 #
-#   RIG=<rig> ./tests/onboard.sh [g7|none] [omnipod|dana|tandem|none]     the CGM and the pump to add; none leaves it to the
+#   RIG=<rig> ./tests/onboard.sh [g7|none] [omnipod|dana|tandem|medtrum|none]     the CGM and the pump to add; none leaves it to the
 #                                                              caller
 #
 # Positions are an iPhone of 402 x 874 points (sim.sh sims makes one); labels where the element
@@ -29,6 +29,12 @@ centre() {
 		| awk '{printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2}'
 }
 shows() { tree | grep -q "label: '$1'"; }
+# Health's sheet: Continue where the element tree has it (its place changes with the sheet's scroll), else at a height.
+health_continue() {
+	sleep 1
+	set -- "$1" $(centre Continue)
+	ui tapxy 200 "${3:-$1}"
+}
 # A second Health sheet can come up at a later tap (12-18: at CGM Status, on fresh pairs): answer it
 # as the first, and close the alarms banner it brings back.
 health_again() {
@@ -39,15 +45,15 @@ health_again() {
 	shows "Select All 6 Topics" && ui tap "Select All 6 Topics"
 	ui swipe up; ui swipe up
 	sleep 1
-	ui tapxy 200 819; sleep 2     # Continue
-	ui tapxy 200 490; sleep 1     # Past 30 Days and Future Data
-	ui tapxy 200 748; sleep 3     # Allow
+	health_continue 819; sleep 2
+	ui tap "Past 30 Days and Future Data"; sleep 1
+	ui tap Allow; sleep 3
 	shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
 	shows "Health Access" || ui tap "CGM Status"
 }
 
-# FROM=cgm resumes a run that stopped at the CGM step, past setup, notifications and Health.
-if [ "${FROM:-}" != cgm ]; then
+# FROM=cgm resumes a run that stopped at the CGM step, past setup, notifications and Health; FROM=pump one past the CGM too; FROM=watch one past Closed Loop.
+if [ -z "${FROM:-}" ]; then
 step "skip setup (long press on the logo)"
 ui wait 20 "Welcome to Loop"
 ui pressxy $(centre loopLogo) 3.5
@@ -64,18 +70,18 @@ if ! "$UI" phone wait 10 "Select All 6 Topics" >/dev/null 2>&1; then
 fi
 ui tap "Select All 6 Topics"
 ui swipe up; ui swipe up
-ui tapxy 200 826     # Continue
+health_continue 826
 sleep 2
-ui tapxy 200 490     # Past 30 Days and Future Data
+ui tap "Past 30 Days and Future Data"
 sleep 1
-ui tapxy 200 748     # Allow
+ui tap Allow
 sleep 3
 shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
 # (A pump tap above may have opened Add Pump behind the Health sheet.)
 shows Cancel && ui tap Cancel || true
 fi
 
-if [ "$cgm" = g7 ]; then
+if [ "$cgm" = g7 ] && [ "${FROM:-}" != pump ] && [ "${FROM:-}" != watch ]; then
 	step "CGM: Dexcom G7, code 4321, no Share"
 	ui tap "CGM Status"
 	health_again
@@ -130,6 +136,29 @@ ui wait 30 "Setup Complete"
 ui tap Finish
 sleep 3
 fi
+if [ "$pump" = medtrum ]; then
+step "pump: Medtrum Nano, Novolog; the rig's base 4A12D828, primed and activated"
+ui tap "Pump Status"
+ui tap "Medtrum Nano"
+ui tap Continue
+ui wait 10 Novolog
+ui tap Novolog
+ui tap Continue          # insulin type
+ui wait 10 "Patch Settings"
+ui tap Continue
+ui wait 10 "Serial number"
+ui field
+ui type 4A12D828
+ui tap return            # the keyboard covers the button
+ui tap "Save and continue"
+ui wait 60 "Start priming"
+sleep 5
+ui tap "Start priming"
+ui wait 180 "Activate Patch"
+ui tap "Activate Patch"
+sleep 20
+ui tap Done
+fi
 if [ "$pump" = omnipod ]; then
 step "pump: Omnipod DASH, Novolog"
 ui tap "Pump Status"
@@ -157,6 +186,7 @@ ui tap "Finish Setup"
 sleep 3
 fi
 
+if [ "${FROM:-}" != watch ]; then
 step "Closed Loop on"
 ui tap Settings
 set -- $(tree | grep -m1 "Switch.*identifier: 'settingsViewClosedLoopToggle'" | sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/')
@@ -171,6 +201,7 @@ sleep 10
 "$SIM" launch phone >/dev/null
 sleep 10
 shows "Alarms are turned OFF" && ui tapxy 127 565 || true
+fi
 
 if [ "$cgm" = g7 ]; then
 	step "G7: Read on Apple Watch on"
