@@ -665,6 +665,8 @@ phone_carbs() { # grams
 	dismiss_alert
 	ui phone tap "$PHONE_CARBS_OPEN"
 	ui phone type "$1"
+	# Upstream's November redesign puts Continue where the keyboard covers it: its Done first. Older builds have none.
+	"$UI" phone wait 1 button_KeyboardDone >/dev/null 2>&1 && ui phone tap button_KeyboardDone
 	ui phone tap "$PHONE_CARBS_CONTINUE"
 	ui phone wait 5 "Meal Bolus"
 	ui phone clear

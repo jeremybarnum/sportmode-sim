@@ -16,7 +16,8 @@ say "the phone's glucose and insulin on the watch's chart page"
 watch_page 2
 sleep 2
 shown_bg=$(watch_labels | grep -E '^[0-9]{2,3}' | head -1)
-sim_bg=$("$SIM" status 2>/dev/null | sed -n '/"latest"/,/}/s/.*"glucose": \([0-9]*\).*/\1/p' | head -1)
+# From the sensor itself: sim.sh status prints only its first 300 characters, which can end inside the number.
+sim_bg=$(curl -s -m 3 "localhost$G7_API/status" | python3 -c 'import json, sys; print(json.load(sys.stdin)["latest"]["glucose"])' 2>/dev/null)
 iob=$(watch_value "ACTIVE INSULIN")
 
 say "carbs on the phone; the watch's carb list"
