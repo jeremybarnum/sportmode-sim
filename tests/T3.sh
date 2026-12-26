@@ -17,7 +17,7 @@ say "Take the pod back on the phone"
 dismiss_alert
 ui phone "tap~" "Sport Mode"
 tap=$(now)
-ui phone tap "Reclaim Now"
+press_take_back
 wait_for phone "$tap" 'temp cancelled' 60
 wait_for watch "$tap" 'loan closed' 120
 

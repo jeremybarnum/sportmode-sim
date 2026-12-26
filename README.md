@@ -110,7 +110,7 @@ running app (`ui/Driver.swift`; needs `xcodegen`). `./ui.sh build` once, then fo
 ```sh
 ./ui.sh watch tap "Start Sport Mode"
 ./ui.sh watch wait 60 End
-./ui.sh phone tap "Sport Mode Active" && ./ui.sh phone tap "Reclaim Now"
+./ui.sh phone tap "Sport Mode Active" && ./ui.sh phone tap "Take Back"
 ./ui.sh watch double "Turn Digital"     # confirms a watch bolus (the Simulator's double tap)
 ./ui.sh phone systype '0000\n'          # the passcode a phone bolus asks for
 ```

@@ -245,17 +245,28 @@ WATCH_SIM_ID=${WATCH_SIM:-${SIMS_WATCH:-}}
 # Whether a label is on an app's screen now (no waiting).
 shows() { "$UI" "$1" wait 0 "$2" >/dev/null 2>&1; }
 
-# The phone takes the pod back from the watch: the status cell, then Reclaim Now.
+# The phone takes the pod back from the watch: the status cell, then its button (Take Back).
 take_back() {
 	local i
 	for i in 1 2 3; do
 		dismiss_alert
 		ui phone "tap~" "$TAKE_BACK_CELL"
-		"$UI" phone wait 6 "Reclaim Now" >/dev/null 2>&1 && break
+		take_back_button 6 && break
 		say "the take-back sheet did not open; tapping the cell again" >&2
 	done
-	ui phone tap "Reclaim Now"
+	press_take_back
 }
+
+# The take-back prompt's button: "Take Back" since 12-23, "Reclaim Now" in older builds.
+TAKE_BACK_BUTTON="Take Back"
+take_back_button() { # seconds: waits for either name and remembers the one shown
+	local i
+	for i in $(seq 1 "$1"); do
+		for TAKE_BACK_BUTTON in "Reclaim Now" "Take Back"; do "$UI" phone wait 0.5 "$TAKE_BACK_BUTTON" >/dev/null 2>&1 && return 0; done
+	done
+	return 1
+}
+press_take_back() { take_back_button 6; ui phone tap "$TAKE_BACK_BUTTON"; }
 
 # Like wait_for, but answers instead of ending the test: 0 when the line came, 1 when it did not.
 logged_within() { # side since regex seconds
