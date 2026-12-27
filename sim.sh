@@ -54,10 +54,11 @@ RIG=${RIG:-}
 run=$out/run${RIG:+-$RIG}
 sims_file=$here/.sims${RIG:+-$RIG}
 
-# The simulators, at the commits this harness was tested with (LoopKit/g7sim and LoopKit/pod with
-# the changes proposed upstream; g7sim builds ImpossiBLE with its own patches).
-G7SIM=https://github.com/jeremybarnum/g7sim; G7SIM_COMMIT=2d278e9
-POD=https://github.com/jeremybarnum/pod;     POD_COMMIT=88864e1
+# The simulators, at the commits this harness was tested with. g7sim is LoopKit's own (it builds
+# ImpossiBLE with its patches). The pod is LoopKit/pod main plus our open PRs #41, #42 and #43, on the
+# fork's harness branch; back to LoopKit/pod once they merge.
+G7SIM=https://github.com/LoopKit/g7sim;  G7SIM_COMMIT=e3eddfd
+POD=https://github.com/jeremybarnum/pod; POD_COMMIT=e70432e
 # The Medtrum patches, for a Medtrum rig (POD_SIM=$out/medtrum-sim or $out/medtrum-mac-sim in its .sims-<rig>):
 # medtrum-sim (Go, ESP-Sim's patch core) and the unified pump simulator's Medtrum patch (Swift).
 MEDTRUM_SIM=https://github.com/jeremybarnum/medtrum-sim;                 MEDTRUM_SIM_COMMIT=26e4070
@@ -85,6 +86,7 @@ WATCH_ID=${WATCH_ID:-$(bundle_id "$WATCH_APP" || true)}
 
 clone() { # url commit dir
 	if [ ! -d "$3/.git" ]; then git clone --quiet "$1" "$3"; fi
+	git -C "$3" remote set-url origin "$1"
 	git -C "$3" fetch --quiet origin
 	git -C "$3" checkout --quiet --force "$2"
 }

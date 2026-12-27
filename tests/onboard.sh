@@ -29,6 +29,30 @@ centre() {
 		| awk '{printf "%d %d\n", $1 + $3 / 2, $2 + $4 / 2}'
 }
 shows() { tree | grep -q "label: '$1'"; }
+# Waits up to so many seconds for the first of several labels: a screen reads differently from one iOS to the next.
+wait_any() { # seconds label...
+	local end=$(($(date +%s) + $1)) l; shift
+	while [ "$(date +%s)" -lt "$end" ]; do
+		for l in "$@"; do "$UI" phone wait 1 "$l" >/dev/null 2>&1 && return 0; done
+	done
+	echo "none of these came: $*" >&2; return 1
+}
+# On iOS 26 a pod screen's button takes in the panel around it, and only the part that is drawn answers, near its
+# bottom: a tall one is tapped, or slid, there.
+tall_button() { # label or identifier: "x y w h" of a button over 100 points tall, else nothing
+	tree | grep "Button, [^{]*{{" | grep -m1 "label: '$1'\|identifier: '$1'" \
+		| sed -E 's/.*\{\{([0-9.-]+), ([0-9.-]+)\}, \{([0-9.]+), ([0-9.]+)\}\}.*/\1 \2 \3 \4/' | awk '$4 > 100'
+}
+tap_drawn() {
+	set -- "$1" $(tall_button "$1")
+	if [ $# -eq 5 ]; then ui tapxy $(awk -v x="$2" -v y="$3" -v w="$4" -v h="$5" 'BEGIN { printf "%d %d", x + w / 2, y + h - 58 }')
+	else ui tap "$1"; fi
+}
+slide_drawn() {
+	set -- "$1" $(tall_button "$1")
+	if [ $# -eq 5 ]; then ui dragxy $(awk -v x="$2" -v y="$3" -v w="$4" -v h="$5" 'BEGIN { y = y + h - 62; printf "%d %d %d %d", x + 61, y, x + w - 38, y }')
+	else ui slide "Slide Button to insert"; fi
+}
 # Health's sheet: Continue where the element tree has it (its place changes with the sheet's scroll), else at a height.
 health_continue() {
 	sleep 1
@@ -64,6 +88,13 @@ sleep 1
 ui tapxy 127 565     # Turn On Alarms: Close (out of the element tree's reach)
 sleep 2
 step "Health: all topics, past 30 days, Allow"
+if "$UI" phone wait 5 "Turn On All" >/dev/null 2>&1; then
+	# iOS 26: one sheet, with no topics and no dates.
+	ui tap "Turn On All"
+	sleep 1
+	ui tap Allow
+	sleep 3
+else
 if ! "$UI" phone wait 10 "Select All 6 Topics" >/dev/null 2>&1; then
 	# It comes up at the first tap that needs it.
 	ui tap "Pump Status"; ui wait 20 "Select All 6 Topics"
@@ -76,6 +107,7 @@ ui tap "Past 30 Days and Future Data"
 sleep 1
 ui tap Allow
 sleep 3
+fi
 shows "Alarms are turned OFF" && { ui tapxy 127 565; sleep 2; } || true
 # (A pump tap above may have opened Add Pump behind the Health sheet.)
 shows Cancel && ui tap Cancel || true
@@ -88,7 +120,8 @@ if [ "$cgm" = g7 ] && [ "${FROM:-}" != pump ] && [ "${FROM:-}" != watch ]; then
 	ui tap "Dexcom G7 / ONE+"
 	ui tap "Pair Sensor"
 	ui "tap~" "Sensor Is On"
-	ui "tap~" "Enter Code by Hand"
+	# "Number" since 12-26 in one build, "Code" elsewhere.
+	"$UI" phone "tap~" "Enter Number by Hand" >/dev/null 2>&1 || ui "tap~" "Enter Code by Hand"
 	ui type 4321
 	ui tap Continue
 	ui wait 30 "Not Now"
@@ -171,18 +204,19 @@ ui tap Continue
 ui tap "Omnipod DASH"
 ui tap "Confirm Pod Type"
 step "pod: pair, prime, attach"
-ui tap button_next_action                 # Pair Pod
-ui wait 120 "Paired"
-ui tap button_next_action                 # Continue
-ui wait 20 "Attach Pod"
-ui tap button_next_action                 # Continue
+tap_drawn button_next_action              # Pair Pod
+wait_any 120 "Paired" "Pod paired successfully. Continue."     # iOS 27, iOS 26
+tap_drawn button_next_action              # Continue
+wait_any 20 "Attach Pod" "Continue"
+tap_drawn button_next_action              # Continue
 ui tap Confirm
 step "pod: insert the cannula"
-ui slide "Slide Button to insert"
+"$UI" phone wait 10 "Slide Button to insert Cannula" >/dev/null 2>&1 || true
+slide_drawn "Slide Button to insert Cannula"
 ui wait 120 "Cannula inserted successfully. Continue."
-ui tap "Cannula inserted successfully. Continue."
+tap_drawn "Cannula inserted successfully. Continue."
 ui tap Yes
-ui tap "Finish Setup"
+tap_drawn "Finish Setup"
 sleep 3
 fi
 
@@ -228,6 +262,8 @@ if [ "$cgm" = g7 ]; then
 	i=0
 	until "$SIM" log g7 200 2>/dev/null | grep -q "authenticated as display type 3"; do
 		i=$((i + 1)); [ $i -le 30 ] || { echo "the watch has not read the sensor after 5 minutes" >&2; exit 1; }
+		# The relaunch above can lose the same race: once more every 90 s.
+		[ $((i % 9)) -ne 0 ] || "$SIM" launch watch >/dev/null
 		sleep 10
 	done
 fi
